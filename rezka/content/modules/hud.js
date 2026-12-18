@@ -3,6 +3,7 @@
 RZ.define({
   id: "hud",
   setup(ctx) {
+    const T = globalThis.RZ_I18N.t;
     let expanded = !!ctx.settings.expanded;
     // По умолчанию спрятан; Alt+L показывает/прячет на этой вкладке до перезагрузки, галочка в «Модулях» — для всех.
     let hidden = !ctx.settings.visible;
@@ -31,7 +32,7 @@ RZ.define({
       maxWidth: "360px",
       boxShadow: "0 2px 10px rgba(0,0,0,.35)",
     });
-    el.title = "Rezka: журнал сети. Клик — подробнее, Alt+L — спрятать/показать";
+    el.title = T("Rezka: журнал сети. Клик — подробнее, Alt+L — спрятать/показать");
     (document.body || document.documentElement).append(el);
     ctx.cleanup(() => el.remove());
 
@@ -55,16 +56,16 @@ RZ.define({
     ctx.on("netlog:error", (r) => ((lastErr = { at: Date.now(), r }), render()));
     ctx.on("prefetch:stat", (d) => ((pf = Object.assign({ at: Date.now() }, d)), render()));
 
-    const ms = (x) => (!x ? "—" : x.ok ? x.ms + " мс" : "нет связи");
+    const ms = (x) => (!x ? "—" : x.ok ? T("{n} мс", { n: x.ms }) : T("нет связи"));
     const ago = (t) => {
       const s = Math.round((Date.now() - t) / 1000);
-      return s < 60 ? s + " с назад" : Math.round(s / 60) + " мин назад";
+      return s < 60 ? T("{n} с назад", { n: s }) : T("{n} мин назад", { n: Math.round(s / 60) });
     };
 
     function render() {
       el.style.display = hidden ? "none" : "block";
       if (!last) {
-        el.textContent = "● rezka-лог: жду плеер…";
+        el.textContent = T("● rezka-лог: жду плеер…");
         el.style.borderColor = "rgba(255,255,255,.12)";
         return;
       }
@@ -73,25 +74,25 @@ RZ.define({
       el.style.borderColor = stalling ? "rgba(248,113,113,.7)" : "rgba(255,255,255,.12)";
       const head =
         `<span style="color:${color}">●</span> ` +
-        (stalling ? "<b style='color:#f87171'>буферизация…</b> " : "") +
-        `буфер ${last.ah} с` +
-        (pf && pf.agg != null && Date.now() - pf.at < 60000 ? ` · ${pf.agg} Мбит/с ×${pf.peak}` : last.tp != null ? ` · ${last.tp} Мбит/с` : "") +
-        (probe && probe.inet ? ` · пинг ${probe.inet.ok ? probe.inet.ms : "✕"}` : "");
+        (stalling ? "<b style='color:#f87171'>" + T("буферизация…") + "</b> " : "") +
+        T("буфер {n} с", { n: last.ah }) +
+        (pf && pf.agg != null && Date.now() - pf.at < 60000 ? " · " + T("{n} Мбит/с", { n: pf.agg }) + " ×" + pf.peak : last.tp != null ? " · " + T("{n} Мбит/с", { n: last.tp }) : "") +
+        (probe && probe.inet ? " · " + T("пинг {n}", { n: probe.inet.ok ? probe.inet.ms : "✕" }) : "");
       let body = "";
       if (expanded) {
         const rows = [
-          ["Интернет (Google)", ms(probe && probe.inet)],
+          [T("Интернет (Google)"), ms(probe && probe.inet)],
           ["CDN " + ((last.cdn || "").split(".").slice(-2).join(".") || ""), ms(probe && probe.cdn)],
-          ["Сайт", ms(probe && probe.site)],
-          ["Буферизаций", `${last.stalls}, всего ${Math.round(last.stallMs / 1000)} с`],
-          ["Последняя", lastStall ? `${Math.round(lastStall.dur / 1000)} с, ${ago(lastStall.t0)}` : "—"],
-          ["Качество", last.h ? last.h + "p" : "—"],
-          ["Предзагрузка", pf ? `${pf.agg ?? "—"} Мбит/с всего, ${pf.per ?? "—"} на запрос, одиночный ${pf.solo ?? "—"}` + (pf.gain ? `, ускорение ×${pf.gain}` : "") : "нет данных"],
-          ["Пропущено кадров", last.df != null ? `${last.df} из ${last.tf}` : "—"],
-          ["Память вкладки", last.heap != null ? last.heap + " МБ" : "—"],
-          ["Сеть браузера", `${last.on ? "онлайн" : "ОФЛАЙН"}${last.eff ? ", " + last.eff : ""}${last.rtt != null ? ", rtt " + last.rtt : ""}`],
+          [T("Сайт"), ms(probe && probe.site)],
+          [T("Буферизаций"), T("{n}, всего {s} с", { n: last.stalls, s: Math.round(last.stallMs / 1000) })],
+          [T("Последняя"), lastStall ? T("{n} с", { n: Math.round(lastStall.dur / 1000) }) + ", " + ago(lastStall.t0) : "—"],
+          [T("Качество"), last.h ? last.h + "p" : "—"],
+          [T("Предзагрузка"), pf ? T("{agg} Мбит/с всего, {per} на запрос, одиночный {solo}", { agg: pf.agg ?? "—", per: pf.per ?? "—", solo: pf.solo ?? "—" }) + (pf.gain ? ", " + T("ускорение ×{n}", { n: pf.gain }) : "") : T("нет данных")],
+          [T("Пропущено кадров"), last.df != null ? T("{n} из {of}", { n: last.df, of: last.tf }) : "—"],
+          [T("Память вкладки"), last.heap != null ? T("{n} МБ", { n: last.heap }) : "—"],
+          [T("Сеть браузера"), `${last.on ? T("онлайн") : T("ОФЛАЙН")}${last.eff ? ", " + last.eff : ""}${last.rtt != null ? ", rtt " + last.rtt : ""}`],
         ];
-        if (lastErr) rows.push(["Ошибка", `${lastErr.r.k} HTTP ${lastErr.r.st || "—"} ${lastErr.r.err || ""}, ${ago(lastErr.at)}`]);
+        if (lastErr) rows.push([T("Ошибка"), `${lastErr.r.k} HTTP ${lastErr.r.st || "—"} ${lastErr.r.err || ""}, ${ago(lastErr.at)}`]);
         body =
           "<div style='margin-top:4px;display:grid;grid-template-columns:auto auto;gap:1px 10px;color:#9ca3af'>" +
           rows.map(([k, v]) => `<span>${esc(k)}</span><span style="color:#e5e7eb">${esc(v)}</span>`).join("") +

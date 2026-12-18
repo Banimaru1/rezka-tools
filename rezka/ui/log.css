@@ -41,6 +41,8 @@ p { margin: 0 0 10px; }
 .seg button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; transition: background .15s, color .15s; }
 .seg button:hover { color: var(--text); background: rgba(255, 255, 255, .05); } /* не как у активной вкладки */
 .seg button.on { background: var(--accent-2); color: #fff; }
+.lang { margin-left: auto; }
+.lang button { padding: 6px 11px; font-size: 12px; font-weight: 600; letter-spacing: .05em; }
 
 /* ---------- layout ---------- */
 section { padding: 22px 28px 48px; max-width: 1280px; margin: 0 auto; }

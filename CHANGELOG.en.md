@@ -2,6 +2,14 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.3.0
+
+- **English interface.** The whole extension (player buttons, gear menu, toasts, popup, log and settings) is
+  now available in English. The language follows your browser (Russian for ru/uk/be/kk); to switch it by hand,
+  use the **RU / EN** toggle in the top right corner of the log and settings page.
+- <kbd>Enter</kbd> presses the skip button while it is on screen: intro, recap, credits, "Next episode".
+- After the sleep timer stops an episode at the credits, the next-episode countdown no longer appears.
+
 ## 1.2.0
 
 - **CDN failure recovery.** If the video playlist fails to load, the extension retries the request for up to

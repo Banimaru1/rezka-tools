@@ -14,11 +14,12 @@
   "use strict";
   const S = globalThis.RZ_SHARED;
   const D = globalThis.RZ_DOM;
+  const T = globalThis.RZ_I18N.t;
   const BLUE = "rgb(0, 173, 239)";
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   // ---------- переживает перезапуск модуля ----------
-  const sleep = { mode: "off", until: 0, eps: 0, epKey: "", prog: 0 };
+  const sleep = { mode: "off", until: 0, eps: 0, epKey: "", prog: 0, firedEp: "" }; // firedEp — серия, на которой таймер уже сработал
   const graphs = new WeakMap(); // <video> -> { ac, src, comp, make, fade, on }
 
   const seriesId = () => {
@@ -124,18 +125,18 @@
       }
       function setNormalize(on) {
         const v = ctx.video();
-        if (on && v && !audioOk(v)) return osd("Ровная громкость недоступна для этого видео");
+        if (on && v && !audioOk(v)) return osd(T("Ровная громкость недоступна для этого видео"));
         st.normalize = on;
         applyAudio(); // клик по меню — действие пользователя, звук можно включить сразу
         setSetting("normalize", on);
-        osd(on ? "Ровная громкость: вкл" : "Ровная громкость: выкл");
+        osd(on ? T("Ровная громкость: вкл") : T("Ровная громкость: выкл"));
       }
 
       // ================= таймер сна =================
       function sleepLabel() {
-        if (sleep.mode === "time") return Math.max(1, Math.ceil((sleep.until - Date.now()) / 60000)) + " мин";
-        if (sleep.mode === "eps") return sleep.eps <= 1 ? "конец серии" : sleep.eps + " серии";
-        return "Выкл";
+        if (sleep.mode === "time") return T("{n} мин", { n: Math.max(1, Math.ceil((sleep.until - Date.now()) / 60000)) });
+        if (sleep.mode === "eps") return sleep.eps <= 1 ? T("конец серии") : T("{n} серии", { n: sleep.eps });
+        return T("Выкл");
       }
       function setSleep(mode, n) {
         sleep.mode = mode;
@@ -143,11 +144,13 @@
         sleep.eps = mode === "eps" ? n : 0;
         sleep.epKey = curEpKey();
         sleep.prog = 0;
-        osd(mode === "off" ? "Таймер сна выключен" : "Таймер сна: " + sleepLabel());
+        sleep.firedEp = "";
+        osd(mode === "off" ? T("Таймер сна выключен") : T("Таймер сна: {v}", { v: sleepLabel() }));
         ctx.log("sleep", { mode, n });
       }
       // stopAtEnd — «не включать следующую серию»: таймер на конец серии или идёт затухание перед паузой
-      ctx.shared.sleep = { stopAtEnd: () => firing || (sleep.mode === "eps" && sleep.eps <= 1), label: sleepLabel };
+      // (и после срабатывания — до конца этой серии: без отсчёта «Следующая серия через N» на остановленных титрах)
+      ctx.shared.sleep = { stopAtEnd: () => firing || (sleep.mode === "eps" && sleep.eps <= 1) || sleep.firedEp === curEpKey(), label: sleepLabel };
       ctx.cleanup(() => delete ctx.shared.sleep);
 
       let firing = false;
@@ -156,9 +159,10 @@
         firing = true;
         const v = ctx.video();
         sleep.mode = "off";
+        sleep.firedEp = curEpKey();
         ctx.log("sleep-fire", { why });
         ctx.playerApi("cancel-next");
-        osd("Таймер сна: спокойной ночи", 4000);
+        osd(T("Таймер сна: спокойной ночи"), 4000);
         const g = v && graphFor(v, false);
         if (g && g.ac.state === "running" && v && !v.paused) {
           const now = g.ac.currentTime;
@@ -230,7 +234,7 @@
         const s = ((await chrome.storage.local.get([S.KEYS.series]))[S.KEYS.series] || {})[id];
         if (s && s.speed && Math.abs(v.playbackRate - s.speed) > 0.01) {
           await setSpeed(s.speed);
-          osd("Скорость для сериала: " + s.speed + "×");
+          osd(T("Скорость для сериала: {n}×", { n: s.speed }));
         }
       }
       ctx.onVideo((v) => {
@@ -273,7 +277,7 @@
       async function setMark(type, edge) {
         const v = ctx.video();
         const m = await marksEntry();
-        if (!v || !m) return osd("Нет данных о серии (IMDb) — отметку не к чему привязать");
+        if (!v || !m) return osd(T("Нет данных о серии (IMDb) — отметку не к чему привязать"));
         const t = Math.round(v.currentTime * 1000), dur = Math.round(v.duration * 1000);
         const e = (m.entry.eps[m.ep] = m.entry.eps[m.ep] || {});
         if (type === "recap") e.recap = { start: 0, end: t };
@@ -289,7 +293,7 @@
               const sk = ctx.shared.skip, db = sk && sk.segs() && sk.segs().intro;
               if (db && !db.own && db.start + sk.offset(db) < t) start = db.start + sk.offset(db);
             }
-            if (start == null || t - start < 3000) return osd("Сначала отметьте начало заставки");
+            if (start == null || t - start < 3000) return osd(T("Сначала отметьте начало заставки"));
             e.intro = { start, end: t };
           }
         } else if (type === "clear") {
@@ -301,8 +305,8 @@
         await chrome.storage.local.set({ [S.KEYS.marks]: m.all });
         await loadMarks();
         const names = { recap: "Конец пересказа", outro: "Начало титров", clear: "Мои отметки серии стёрты" };
-        const txt = type === "intro" ? (edge === "start" ? "Начало заставки" : "Конец заставки") : names[type];
-        osd(type === "clear" ? txt : txt + ": " + D.fmtTime(t / 1000) + " — сохранено");
+        const txt = T(type === "intro" ? (edge === "start" ? "Начало заставки" : "Конец заставки") : names[type]);
+        osd(type === "clear" ? txt : T("{what}: {t} — сохранено", { what: txt, t: D.fmtTime(t / 1000) }));
         ctx.log("mark", { type, edge, t });
       }
 
@@ -317,13 +321,13 @@
         let done = true;
         if (e.code === "KeyS" && !e.shiftKey) {
           const r = sk && sk.skipNow();
-          osd(r ? "Пропущено" : "Сейчас нечего пропускать");
+          osd(r ? T("Пропущено") : T("Сейчас нечего пропускать"));
         } else if (e.code === "KeyN" && !e.shiftKey) {
-          osd(sk && sk.next() ? "Следующая серия" : "Это последняя серия");
+          osd(sk && sk.next() ? T("Следующая серия") : T("Это последняя серия"));
         } else if ((e.code === "ArrowRight" || e.code === "ArrowLeft") && e.shiftKey) {
           const d = (e.code === "ArrowRight" ? 1 : -1) * (st.jumpSec || 85);
           v.currentTime = Math.max(0, Math.min(v.duration - 1, v.currentTime + d));
-          osd((d > 0 ? "+" : "−") + Math.abs(d) + " с");
+          osd((d > 0 ? "+" : "−") + T("{n} с", { n: Math.abs(d) }));
         } else if (e.code === "BracketRight" || e.code === "BracketLeft") {
           const cur = v.playbackRate;
           let i = SPEEDS.findIndex((x) => Math.abs(x - cur) < 0.01);
@@ -331,7 +335,7 @@
           i = Math.max(0, Math.min(SPEEDS.length - 1, i + (e.code === "BracketRight" ? 1 : -1)));
           lastInput = Date.now();
           setSpeed(SPEEDS[i]).then(() => saveSpeed(SPEEDS[i]));
-          osd("Скорость " + SPEEDS[i] + "×");
+          osd(T("Скорость {n}×", { n: SPEEDS[i] }));
         } else done = false;
         if (done) {
           e.preventDefault();
@@ -396,41 +400,41 @@
       }
 
       const MAIN = [
-        { id: "sleep", label: "Таймер сна", value: () => sleepLabel(), open: () => openSub("Таймер сна", sleepOptions) },
-        { id: "norm", label: "Ровная громкость", value: () => (st.normalize ? "Вкл" : "Выкл"), open: () => openSub("Ровная громкость", normOptions) },
+        { id: "sleep", label: T("Таймер сна"), value: () => sleepLabel(), open: () => openSub(T("Таймер сна"), sleepOptions) },
+        { id: "norm", label: T("Ровная громкость"), value: () => (st.normalize ? T("Вкл") : T("Выкл")), open: () => openSub(T("Ровная громкость"), normOptions) },
         {
-          id: "marks", label: "Мои отметки",
-          value: () => (marksCache && Object.keys(marksCache).length ? "есть" : ""),
-          open: () => loadMarks().then(() => openSub("Мои отметки", marksOptions, true)),
+          id: "marks", label: T("Мои отметки"),
+          value: () => (marksCache && Object.keys(marksCache).length ? T("есть") : ""),
+          open: () => loadMarks().then(() => openSub(T("Мои отметки"), marksOptions, true)),
           visible: () => !!(ctx.shared.skip && ctx.shared.skip.page() && ctx.shared.skip.page().imdb),
         },
       ];
       function sleepOptions() {
         const cur = sleep.mode === "time" ? "t" + Math.round((sleep.until - Date.now()) / 60000) : sleep.mode === "eps" ? "e" + sleep.eps : "off";
-        const o = [{ label: "Выкл", sel: sleep.mode === "off", act: () => setSleep("off") }];
-        for (const m of [15, 30, 45, 60, 90]) o.push({ label: m < 60 ? m + " минут" : m === 60 ? "1 час" : "1,5 часа", sel: false, act: () => setSleep("time", m) });
-        o.push({ label: "До конца серии", sel: cur === "e1", act: () => setSleep("eps", 1) });
-        o.push({ label: "Ещё 2 серии", sel: cur === "e2", act: () => setSleep("eps", 2) });
-        o.push({ label: "Ещё 3 серии", sel: cur === "e3", act: () => setSleep("eps", 3) });
-        if (sleep.mode === "time") o.splice(1, 0, { label: "Осталось " + sleepLabel(), sel: true, act: () => {} });
+        const o = [{ label: T("Выкл"), sel: sleep.mode === "off", act: () => setSleep("off") }];
+        for (const m of [15, 30, 45, 60, 90]) o.push({ label: m < 60 ? T("{n} минут", { n: m }) : m === 60 ? T("1 час") : T("1,5 часа"), sel: false, act: () => setSleep("time", m) });
+        o.push({ label: T("До конца серии"), sel: cur === "e1", act: () => setSleep("eps", 1) });
+        o.push({ label: T("Ещё 2 серии"), sel: cur === "e2", act: () => setSleep("eps", 2) });
+        o.push({ label: T("Ещё 3 серии"), sel: cur === "e3", act: () => setSleep("eps", 3) });
+        if (sleep.mode === "time") o.splice(1, 0, { label: T("Осталось {v}", { v: sleepLabel() }), sel: true, act: () => {} });
         return o;
       }
       function normOptions() {
         return [
-          { label: "Выкл", sel: !st.normalize, act: () => setNormalize(false) },
-          { label: "Включена", sel: !!st.normalize, act: () => setNormalize(true) },
+          { label: T("Выкл"), sel: !st.normalize, act: () => setNormalize(false) },
+          { label: T("Включена"), sel: !!st.normalize, act: () => setNormalize(true) },
         ];
       }
       function marksOptions() {
         const m = marksCache || {};
         const f = (ms) => (ms == null ? "—" : D.fmtTime(ms / 1000));
         const o = [
-          { label: "Заставка началась — сейчас", value: f(m.intro && m.intro.start), act: () => setMark("intro", "start") },
-          { label: "Заставка кончилась — сейчас", value: f(m.intro && m.intro.end), act: () => setMark("intro", "end") },
-          { label: "Пересказ кончился — сейчас", value: f(m.recap && m.recap.end), act: () => setMark("recap") },
-          { label: "Титры начались — сейчас", value: f(m.outro && m.outro.start), act: () => setMark("outro") },
+          { label: T("Заставка началась — сейчас"), value: f(m.intro && m.intro.start), act: () => setMark("intro", "start") },
+          { label: T("Заставка кончилась — сейчас"), value: f(m.intro && m.intro.end), act: () => setMark("intro", "end") },
+          { label: T("Пересказ кончился — сейчас"), value: f(m.recap && m.recap.end), act: () => setMark("recap") },
+          { label: T("Титры начались — сейчас"), value: f(m.outro && m.outro.start), act: () => setMark("outro") },
         ];
-        if (Object.keys(m).length) o.push({ label: "Стереть отметки этой серии", value: "", act: () => setMark("clear") });
+        if (Object.keys(m).length) o.push({ label: T("Стереть отметки этой серии"), value: "", act: () => setMark("clear") });
         return o;
       }
 

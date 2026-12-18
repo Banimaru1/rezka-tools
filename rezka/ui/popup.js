@@ -2,13 +2,20 @@
 (function () {
   "use strict";
   const S = globalThis.RZ_SHARED;
+  const I18N = globalThis.RZ_I18N, T = I18N.t;
   const OFF_KEY = "rz_offsets";
   const NAMES = { recap: "Пересказ", intro: "Заставка", outro: "Титры", preview: "Анонс" };
   const ORDER = ["recap", "intro", "outro", "preview"];
   const $ = (s) => document.querySelector(s);
   let tab = null, status = null, offsets = {}, raw = {};
 
-  $("#ver").textContent = "версия " + chrome.runtime.getManifest().version;
+  // Статусы источников приходят из фона по-русски («есть: 3», «ошибка: …») — переводим при показе.
+  function tStatus(v) {
+    let m;
+    if ((m = /^есть: (.+)$/.exec(v))) return T("есть: {n}", { n: m[1] });
+    if ((m = /^ошибка: (.+)$/.exec(v))) return T("ошибка: {e}", { e: T(m[1]) });
+    return T(v);
+  }
 
   const fmt = (ms) => {
     const s = Math.max(0, Math.round(ms / 1000));
@@ -39,19 +46,19 @@
     const isRezka = !!(tab && tab.url) && (() => { try { return S.isRezkaHost(new URL(tab.url).hostname); } catch { return false; } })();
     $("#offset").hidden = true;
     if (!isRezka) {
-      pill("", "не rezka");
-      return empty("Откройте серию на rezka", "Здесь появятся таймкоды заставки и титров.");
+      pill("", T("не rezka"));
+      return empty(T("Откройте серию на rezka"), T("Здесь появятся таймкоды заставки и титров."));
     }
     if (!status) {
-      pill("warn", "ждёт видео");
-      return empty("Запустите серию", "Таймкоды найдутся, когда плеер загрузит видео.");
+      pill("warn", T("ждёт видео"));
+      return empty(T("Запустите серию"), T("Таймкоды найдутся, когда плеер загрузит видео."));
     }
 
     $("#ep-empty").hidden = true;
     $("#ep-full").hidden = false;
-    $("#ep-title").textContent = status.title || "Без названия";
+    $("#ep-title").textContent = status.title || T("Без названия");
     const sub = [];
-    if (status.season != null) sub.push("Сезон " + status.season + " · серия " + status.episode);
+    if (status.season != null) sub.push(T("Сезон {s} · серия {e}", { s: status.season, e: status.episode }));
     if (status.dubName) sub.push(status.dubName);
     $("#ep-sub").textContent = sub.join(" · ");
 
@@ -63,11 +70,11 @@
     box.replaceChildren();
 
     if (status.error) {
-      pill("warn", "нет IMDb");
+      pill("warn", T("нет IMDb"));
       tl.hidden = true;
-      box.append(el("div", "err", status.error));
+      box.append(el("div", "err", T(status.error)));
     } else {
-      pill(list.length ? "ok" : "warn", list.length ? "активно" : "нет отметок");
+      pill(list.length ? "ok" : "warn", list.length ? T("активно") : T("нет отметок"));
       const durMs = (status.duration || 0) * 1000;
       tl.hidden = !durMs || !list.length;
       for (const t of list) {
@@ -84,12 +91,12 @@
         const row = el("div", "seg");
         const dot = el("span", "dot");
         dot.style.background = "var(--c-" + t + ")";
-        const src = el("span", "src" + (s.guess ? " guess" : ""), s.guess ? "≈ " + s.src : s.src);
-        if (s.guess) src.title = "Примерно: отметка серии " + (s.from || "по соседству") + ", без автопропуска";
-        row.append(dot, el("span", "name", NAMES[t]), el("span", "time", fmt(a) + " – " + fmt(b)), src);
+        const src = el("span", "src" + (s.guess ? " guess" : ""), (s.guess ? "≈ " : "") + T(s.src));
+        if (s.guess) src.title = T("Примерно: отметка серии {ep}, без автопропуска", { ep: s.from || T("по соседству") });
+        row.append(dot, el("span", "name", T(NAMES[t])), el("span", "time", fmt(a) + " – " + fmt(b)), src);
         box.append(row);
       }
-      if (!list.length) box.append(el("div", "none", "Для этой серии в базах пока нет отметок."));
+      if (!list.length) box.append(el("div", "none", T("Для этой серии в базах пока нет отметок.")));
     }
 
     const src = $("#sources");
@@ -97,8 +104,8 @@
     for (const [k, v] of Object.entries(status.status || {})) {
       const cls = /ошибка/.test(v) ? "bad" : /есть/.test(v) ? "ok" : /нет/.test(v) ? "none" : "";
       const s = el("span", "s " + cls);
-      s.title = k + ": " + v;
-      s.append(el("i"), document.createTextNode(k));
+      s.title = T(k) + ": " + tStatus(v);
+      s.append(el("i"), document.createTextNode(T(k)));
       src.append(s);
     }
     const im = $("#imdb");
@@ -111,11 +118,11 @@
 
     if (status.dub && !status.error) {
       $("#offset").hidden = false;
-      $("#dub-name").textContent = status.dubName || "эта озвучка";
+      $("#dub-name").textContent = status.dubName || T("эта озвучка");
       const o = $("#off-val");
-      o.textContent = (off > 0 ? "+" : off < 0 ? "−" : "") + Math.abs(off / 1000) + " с";
+      o.textContent = (off > 0 ? "+" : off < 0 ? "−" : "") + T("{n} с", { n: Math.abs(off / 1000) });
       o.classList.toggle("set", off !== 0);
-      o.title = off ? "Сбросить сдвиг" : "";
+      o.title = off ? T("Сбросить сдвиг") : "";
     }
   }
 
@@ -162,11 +169,18 @@
 
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area === "local" && ch[OFF_KEY]) { offsets = ch[OFF_KEY].newValue || {}; renderEpisode(); }
-    if (area === "local" && ch[S.SETTINGS_KEY]) { raw = ch[S.SETTINGS_KEY].newValue || {}; renderSettings(); }
+    if (area === "local" && ch[S.SETTINGS_KEY]) {
+      raw = ch[S.SETTINGS_KEY].newValue || {};
+      if (I18N.pick(raw.lang) !== I18N.lang()) return location.reload(); // сменили язык интерфейса
+      renderSettings();
+    }
     if (area === "session" && tab && ch["rz_skip_tab_" + tab.id]) { status = ch["rz_skip_tab_" + tab.id].newValue || null; renderEpisode(); }
   });
 
   (async () => {
+    await I18N.ready;
+    I18N.localize(document);
+    $("#ver").textContent = T("версия {v}", { v: chrome.runtime.getManifest().version });
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const loc = await chrome.storage.local.get([OFF_KEY, S.SETTINGS_KEY]);
     offsets = loc[OFF_KEY] || {};
@@ -180,7 +194,7 @@
         if (!s) return;
         const min = Math.round((s.last - s.start) / 60000);
         const st = s.stalls || 0;
-        $("#last").textContent = `Последний просмотр ${min} мин · ${st ? "подвисаний " + st : "без подвисаний"}`;
+        $("#last").textContent = T("Последний просмотр {n} мин", { n: min }) + " · " + (st ? T("подвисаний {n}", { n: st }) : T("без подвисаний"));
       }).catch(() => {});
     }
   })();

@@ -10,7 +10,7 @@
       name: "Пропуск заставок и титров",
       description:
         "Берёт таймкоды заставки, пересказа «Ранее в сериале», титров и анонса из открытых баз IntroDB и SkipDB " +
-        "(по IMDb ID со страницы rezka) и показывает кнопку пропуска. Сдвиг для озвучки — во всплывающем окне расширения.",
+        "(по IMDb ID со страницы rezka) и показывает кнопку пропуска (Enter — нажать её). Сдвиг для озвучки — во всплывающем окне расширения.",
       defaultEnabled: true,
       settings: {
         autoIntro: { label: "Заставку пропускать сразу, без кнопки", type: "bool", default: false },
@@ -139,5 +139,5 @@
   // Ключ своих отметок: сериал + сезон + озвучка (у разных озвучек разная длина вступлений).
   const marksKey = (imdb, season, dub) => [imdb, season == null ? "m" : season, dub || "single"].join("|");
 
-  g.RZ_SHARED = { MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.2" };
+  g.RZ_SHARED = { MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.3" };
 })(globalThis);

@@ -9,6 +9,7 @@ For an overview and installation steps, see the [README](../README.en.md). This 
 ```
 rezka/
   shared/registry.js     module catalog + default settings (shared by every part of the extension)
+  shared/i18n.js         UI language: T("Russian string", {vars}) and the EN dictionary (keyed by the Russian string)
   shared/db.js           log IndexedDB (the background writes, the UI pages read)
   content/kernel.js      core on the rezka page: modules, event bus, log, <video> tracking, player API
   content/playerdom.js   RZ_DOM: finds the player frame, seek bar, gear menu, toasts (OSD), next episode
@@ -33,6 +34,7 @@ tools/netwatch.ps1|cmd   logs your PC's connection (router, 1.1.1.1, 8.8.8.8, CD
 
 1. Add an entry to `MODULES` in `shared/registry.js`: `id`, `name`, `description`, `defaultEnabled`, `settings`.
    The toggle and the settings fields then show up on the "Modules" tab automatically.
+   UI text is written in Russian through `T("…")`; add the English translation to `EN` in `shared/i18n.js`.
 2. Create `content/modules/<id>.js`:
 
 ```js

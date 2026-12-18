@@ -99,7 +99,7 @@ RZ.define({
       ctx.log("rescue", Object.assign({ ev: r && r.ok ? "switched" : "switch-fail", why, ct: Math.round(before.t) }, r || { err: "timeout" }));
       if (r && r.ok) {
         const nv = ctx.video();
-        if (nv && D) D.osd(nv, "CDN снова отвечает — видео опять грузится кусками", 3500);
+        if (nv && D) D.osd(nv, globalThis.RZ_I18N.t("CDN снова отвечает — видео опять грузится кусками"), 3500);
         src = "";
       } else nextCheck = Date.now() + CHECK_EVERY + backoff();
     }

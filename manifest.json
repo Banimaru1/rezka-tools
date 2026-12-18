@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "__MSG_extDesc__",
   "default_locale": "ru",
   "homepage_url": "https://github.com/Banimaru1/rezka-tools",
@@ -18,6 +18,7 @@
       "matches": ["<all_urls>"],
       "js": [
         "rezka/shared/registry.js",
+        "rezka/shared/i18n.js",
         "rezka/content/kernel.js",
         "rezka/content/playerdom.js",
         "rezka/content/modules/netlog.js",

@@ -18,7 +18,7 @@
 
 <table>
 <tr>
-<td width="300" valign="top"><img src="docs/img/popup.png" width="300" alt="Extension popup"></td>
+<td width="300" valign="top"><img src="docs/img/en/popup.png" width="300" alt="Extension popup"></td>
 <td valign="top">
 
 ### Features
@@ -43,7 +43,8 @@
 </tr>
 </table>
 
-> The extension's interface is in Russian, like HDrezka itself.
+> The interface is available in English and Russian. It follows your browser's language; to switch it, use the
+> **RU / EN** toggle in the top right corner of the log and settings page.
 
 ## Installation
 
@@ -71,13 +72,13 @@ Reload for the extension in `chrome://extensions`. Your settings and marks are k
 
 Every viewing session: buffer, CDN speed, ping and errors, plus an explanation of why the video stalled.
 
-<img src="docs/img/log.png" alt="Network and player log">
+<img src="docs/img/en/log.png" alt="Network and player log">
 
 ### Modules
 
 Every feature can be turned off or tuned separately.
 
-<img src="docs/img/modules.png" alt="Module settings">
+<img src="docs/img/en/modules.png" alt="Module settings">
 
 ## Hotkeys
 
@@ -86,6 +87,7 @@ module settings.
 
 | Keys | Action |
 |---|---|
+| <kbd>Enter</kbd> | press the skip button while it is on screen (intro, recap, credits, "Next episode") |
 | <kbd>S</kbd> | skip the current segment (intro, recap, credits) |
 | <kbd>N</kbd> | next episode |
 | <kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>Shift</kbd>+<kbd>→</kbd> | jump back / forward 85 s (configurable) |

@@ -11,6 +11,7 @@
   "use strict";
   const S = globalThis.RZ_SHARED;
   const D = globalThis.RZ_DOM;
+  const T = globalThis.RZ_I18N.t;
   const OFF_KEY = S.KEYS.offsets;
   const LABEL = { recap: "Пропустить пересказ", intro: "Пропустить заставку", outro: "Пропустить титры", preview: "Пропустить анонс" };
   // цвета различимы и на серой (загружено), и на синей (просмотрено rgb(0,173,239)) части полосы
@@ -105,8 +106,9 @@
           '<i style="position:absolute;left:0;bottom:0;height:2px;width:0;background:' + D.ACCENT + ';transition:width .25s linear"></i>' +
           '<span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + D.ACCENT +
           '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>' +
-          '<span data-cancel style="display:none;margin-left:5px;padding-left:11px;border-left:1px solid rgba(255,255,255,.25);color:#b9c4c2">Отмена</span>';
+          '<span data-cancel style="display:none;margin-left:5px;padding-left:11px;border-left:1px solid rgba(255,255,255,.25);color:#b9c4c2"></span>';
         const svg = b.querySelector("svg"), cancel = b.querySelector("[data-cancel]");
+        cancel.textContent = T("Отмена");
         b.addEventListener("mouseenter", () => { b.style.backgroundColor = D.ACCENT; svg.setAttribute("stroke", "#fff"); });
         b.addEventListener("mouseleave", () => { b.style.backgroundColor = D.BG; svg.setAttribute("stroke", D.ACCENT); });
         cancel.addEventListener("mouseenter", () => (cancel.style.color = "#fff"));
@@ -131,7 +133,7 @@
         btnAction = action;
         const [bar, span, , cancel] = btn.children;
         if (span.textContent !== text) span.textContent = text;
-        btn.title = title || "";
+        btn.title = (title ? title + " · " : "") + "Enter";
         if (btnMode !== mode) {
           btnMode = mode;
           cancel.style.display = mode === "cd" ? "" : "none";
@@ -157,6 +159,18 @@
         btnMode = "";
       }
       ctx.cleanup(hide);
+
+      // Enter — нажать кнопку, пока она на экране (пропуск, «Следующая серия», отсчёт). Иначе Enter не трогаем.
+      ctx.listen(window, "keydown", (e) => {
+        if (e.key !== "Enter" || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (!btn || !btn.isConnected || !btnAction) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        ctx.log("skip-key", { key: "Enter", mode: btnMode || "skip" });
+        btnAction();
+      }, true);
 
       // ---- отметки на полосе перемотки ----
       let layer = null, layerSig = "";
@@ -302,13 +316,13 @@
           if (!v.paused) cd.left -= Math.min(dt, 1000);
           if (cd.left <= 0) return doSkip(v, a, true, true);
           const sec = Math.ceil(cd.left / 1000);
-          return show(v, "Следующая серия через " + sec, () => doSkip(v, a, true, false), "cd", 1 - cd.left / total);
+          return show(v, T("Следующая серия через {n}", { n: sec }), () => doSkip(v, a, true, false), "cd", 1 - cd.left / total);
         }
         cd = null;
-        if (nextEl && st.nextEpisode) return show(v, "Следующая серия", () => doSkip(v, a, true, false), "");
+        if (nextEl && st.nextEpisode) return show(v, T("Следующая серия"), () => doSkip(v, a, true, false), "");
         if (stopHere && atEnd) return hide(); // таймер сна остановит серию сам
-        const label = LABEL[a.t] + (a.guess ? " ≈" : "");
-        const title = a.guess ? "Примерно: отметка взята у серии " + (data.segs[a.t].from || "по соседству") : "";
+        const label = T(LABEL[a.t]) + (a.guess ? " ≈" : "");
+        const title = a.guess ? T("Примерно: отметка взята у серии {ep}", { ep: data.segs[a.t].from || T("по соседству") }) : "";
         show(v, label, () => doSkip(v, a, false, false), "", 0, title);
       }
 

@@ -5,6 +5,7 @@
   "use strict";
   if (globalThis.RZ) return;
   const S = globalThis.RZ_SHARED;
+  const I18N = globalThis.RZ_I18N; // язык интерфейса: rz_settings.lang ("auto" | "ru" | "en")
 
   // ---------- шина событий ----------
   const listeners = new Map();
@@ -208,7 +209,7 @@
       console.error("[rz] модуль", id, "упал при запуске", e);
     }
     running.set(id, {
-      key: JSON.stringify(settings[id]),
+      key: JSON.stringify(settings[id]) + (I18N ? I18N.lang() : ""),
       stop() {
         for (const c of cleanups.reverse()) {
           try {
@@ -223,10 +224,12 @@
     if (dead) return;
     const extra = [...defs.values()].map((d) => ({ id: d.id, defaultEnabled: d.defaultEnabled, settings: d.settings }));
     settings = S.resolveSettings(raw, extra);
+    if (I18N) I18N.set(raw.lang);
+    const lang = I18N ? I18N.lang() : "";
     for (const id of defs.keys()) {
       const want = settings[id] && settings[id].enabled;
       const cur = running.get(id);
-      const key = JSON.stringify(settings[id]);
+      const key = JSON.stringify(settings[id]) + lang; // смена языка перезапускает все модули — тексты перерисуются
       if (cur && (!want || cur.key !== key)) {
         cur.stop();
         running.delete(id);
