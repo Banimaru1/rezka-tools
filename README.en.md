@@ -40,8 +40,9 @@ and Brave. It removes ads, skips intros and starts the next episode by itself.
   You can send your marks to the shared databases to help others.
 - 🚀 **Faster loading.** Upcoming video chunks are downloaded ahead of time, several at once, so playback
   stalls less often.
-- 🛟 **CDN failure recovery.** When the video server stumbles, the player no longer gets stuck in slow mode for
-  the rest of the episode. The extension restores normal loading at the same second, without reloading the page.
+- 🛟 **CDN failure recovery.** When the video server stumbles, the extension takes the video from the backup server
+  right away. If neither responds, the player doesn't get stuck in slow mode for the rest of the episode: normal loading
+  comes back by itself, at the same second, without reloading the page.
 - ⌨️ **Hotkeys**, 🐢 **per-series playback speed**, ☁️ **sync** between computers.
 - 📊 **Network and player log** with charts and a breakdown of what caused each stall.
 

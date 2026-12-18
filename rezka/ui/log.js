@@ -579,18 +579,22 @@
       case "pf":
         return d.ev === "fail" ? T("не скачался кусок {n}", { n: d.idx }) + `: <b>${esc(d.err)}</b>` : d.ev === "end" ? T("конец серии: куска {n} на сервере нет", { n: d.idx }) : d.ev === "config" ? (d.enabled ? T("включена, {n} наперёд", { n: d.ahead }) : T("выключена")) : esc(JSON.stringify(d));
       case "rescue": {
-        const WHY = { pause: "на паузе", stall: "во время подвисания", seek: "при перемотке", timeout: "CDN жив уже минуту" };
+        const WHY = { pause: "на паузе", stall: "во время подвисания", seek: "при перемотке", timeout: "CDN жив уже минуту", play: "без остановки" };
         const why = (w) => (WHY[w] ? T(WHY[w]) : esc(w));
         const fl = (a) => (a || []).map((x) => esc(x)).join(", ");
         switch (d.ev) {
           case "retry-ok": return T("список кусков получен с {n}-й попытки за {ms} мс (сбои: {fails}) — плеер остался на загрузке кусками", { n: d.tries, ms: d.ms, fails: fl(d.fails) });
-          case "retry-fail": return T("<b>список кусков не получен</b> за {n} попыток ({fails}) — плеер пробует сам", { n: d.tries, fails: fl(d.fails) });
+          case "retry-fail": return T("<b>список кусков не получен</b> за {n} попыток ({fails}) — плеер переходит к следующему варианту", { n: d.tries, fails: fl(d.fails) });
           case "mp4": return T("<b>плеер ушёл на цельный mp4</b> на {t} — проверим CDN через {n} с", { t: fmtSec(d.ct), n: d.wait });
           case "cdn-down": return T("CDN пока не отвечает (проверка {n}{extra})", { n: d.fails, extra: d.st ? `, HTTP ${d.st}` : d.err ? `, ${esc(d.err)}` : "" });
-          case "cdn-ok": return T("CDN снова отвечает ({ms} мс) — вернём загрузку кусками в удобный момент", { ms: d.ms });
+          case "cdn-ok": return T("CDN снова отвечает, куски скачаны за {ms} мс — возвращаем загрузку кусками", { ms: d.ms });
           case "switched": return T("<b>вернули загрузку кусками</b> {why}, на {t} (было {ct}), за {ms} мс", { why: why(d.why), t: fmtSec(d.t), ct: fmtSec(d.ct), ms: d.ms });
           case "switch-fail": return T("<b>не удалось вернуть загрузку кусками</b>: {err}", { err: esc(d.err || "?") });
           case "skip-unknown": return T("играет mp4 не из ссылок серии (реклама/трейлер) — не трогаем");
+          case "mirror": return T("кусок {n} взяли с запасного сервера {h} за {ms} мс (основной: {fails})", { n: d.idx, h: esc(d.h), ms: d.ms, fails: fl(d.fails) });
+          case "hold": return T("<b>кусок не отдаётся</b> ({err}) — держим загрузку, в буфере {a} с", { err: esc(d.err), a: d.ahead });
+          case "hold-ok": return T("куски снова идут, плеер остался на загрузке кусками (сбой длился {n} с)", { n: Math.round(d.ms / 1000) });
+          case "hold-fail": return T("<b>буфер кончился, оба сервера молчат</b> {n} с — отпускаем плеер на mp4", { n: Math.round(d.ms / 1000) });
           case "mp4-end": return T("плеер больше не на mp4");
         }
         return esc(JSON.stringify(d));

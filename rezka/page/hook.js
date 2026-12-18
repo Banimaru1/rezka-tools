@@ -8,6 +8,8 @@
 //   intercept(fn)         — перехват XHR перед отправкой: fn(xhr, info) → null или Promise<url|null>;
 //                           если промис вернул url, запрос уйдёт на этот url (например, blob: из кэша)
 //   classify(url), origFetch
+//   media.load(url, {signal}) — скачать кусок видео: {ok, st, ttfb, ms, buf, h}; rescue.js подменяет его загрузчиком,
+//                           который при сбое берёт тот же кусок с запасного сервера. media.has(url) — кусок уже скачан заранее
 (function () {
   "use strict";
   if (window.__rzPage) return;
@@ -164,10 +166,23 @@
     if (m) post("mem", { used: Math.round(m.usedJSHeapSize / 1048576), total: Math.round(m.totalJSHeapSize / 1048576) });
   }, 10000);
 
+  const media = {
+    has: () => false,
+    async load(url, o) {
+      const t0 = performance.now();
+      const r = await origFetch.call(window, url, { signal: o && o.signal, credentials: "same-origin" });
+      const ttfb = Math.round(performance.now() - t0);
+      if (!r.ok) return { ok: false, st: r.status };
+      const buf = await r.arrayBuffer();
+      return { ok: true, st: r.status, ttfb, ms: Math.round(performance.now() - t0), buf };
+    },
+  };
+
   Object.defineProperty(window, "__rzPage", {
     value: Object.freeze({
       post,
       classify,
+      media,
       origFetch: origFetch.bind(window),
       onCmd: (t, fn) => (cmds[t] = fn),
       intercept: (fn) => interceptors.push(fn),

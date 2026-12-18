@@ -59,18 +59,18 @@
     const info = P.classify(url) || { h: "", p: "" };
     running.add(e);
     setInflight(+1);
-    e.p = P.origFetch(url, { signal: ctrl.signal, credentials: "same-origin" })
-      .then(async (r) => {
-        const ttfb = Math.round(performance.now() - t0);
+    e.p = P.media
+      .load(url, { signal: ctrl.signal })
+      .then((r) => {
         if (!r.ok) {
-          if (r.status === 404 || r.status === 416) {
+          if ((r.st === 404 || r.st === 416) && !r.hole) {
             maxIdx = Math.min(maxIdx, idx - 1); // кусков дальше нет — конец серии, это не ошибка
             P.post("pf", { ev: "end", idx });
             return null;
           }
-          throw new Error("HTTP " + r.status);
+          throw Object.assign(new Error(r.st ? "HTTP " + r.st : r.err || "error"), { name: r.err === "AbortError" ? "AbortError" : "Error" });
         }
-        const buf = await r.arrayBuffer();
+        const buf = r.buf;
         const ms = Math.max(1, Math.round(performance.now() - t0));
         W.b += buf.byteLength;
         W.reqMs += ms;
@@ -81,7 +81,7 @@
           const sp = (buf.byteLength * 8) / ms / 1000;
           soloRef = soloRef == null ? sp : soloRef * 0.7 + sp * 0.3;
         }
-        P.post("req", { k: "seg", h: info.h, p: info.p, st: r.status, ok: true, ms, ttfb, b: buf.byteLength, via: "prefetch" });
+        P.post("req", { k: "seg", h: r.h || info.h, p: info.p, st: r.st, ok: true, ms, ttfb: r.ttfb, b: buf.byteLength, via: "prefetch" });
         e.blob = URL.createObjectURL(new Blob([buf]));
         return e.blob;
       })
@@ -112,7 +112,7 @@
     if (canSolo && busy === 0 && sinceSolo >= SOLO_EVERY) {
       for (let i = s.idx + 1; i <= Math.min(s.idx + cfg.ahead, maxIdx); i++) {
         const url = s.make(i);
-        if (cache.has(url)) continue;
+        if (cache.has(url) || P.media.has(url)) continue;
         sinceSolo = 0;
         start(url, i, true);
         return;
@@ -121,7 +121,7 @@
     for (let i = s.idx + 1; i <= Math.min(s.idx + cfg.ahead, maxIdx); i++) {
       if (busy >= cfg.ahead) break;
       const url = s.make(i);
-      if (cache.has(url)) continue;
+      if (cache.has(url) || P.media.has(url)) continue;
       start(url, i);
       busy++;
     }

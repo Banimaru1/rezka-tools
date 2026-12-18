@@ -2,6 +2,15 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.5.1
+
+- **Server failures barely show.** If the video server doesn't deliver a segment, the extension takes the same segment from
+  the backup server right away, and the player keeps its loader while there is video in the buffer.
+- **Faster fallback to mp4.** If neither server responds, the player no longer waits up to 30 seconds with an empty buffer.
+  The last frame stays on screen while the mp4 opens.
+- **Faster return.** The player goes back to segmented loading in half a second, as soon as the server is back. It used to
+  wait for a pause or a whole minute.
+
 ## 1.5.0
 
 - **No ads.** Episodes and films start right away, without the countdown video ad, and there is no ad in the middle of

@@ -1,7 +1,7 @@
 // Модуль «Защита от сбоев CDN». Движок — rezka/page/rescue.js (там же описание обоих слоёв).
-// Здесь: включение повтора запросов и «возврат» — заметить, что плеер играет цельный mp4, раз в 30 с проверять CDN
-// и, когда он ожил, вернуть загрузку кусками в удобный момент: на паузе, во время подвисания или перемотки,
-// а если такого момента нет — через минуту после того, как CDN ожил.
+// Здесь: включение защиты и «возврат» — заметить, что плеер играет цельный mp4, проверять CDN (сначала раз в 4 с,
+// потом реже) и вернуть загрузку кусками сразу, как он ожил. Проверка заранее скачивает куски вокруг текущей секунды,
+// поэтому само переключение почти незаметно и удобного момента ждать не нужно.
 RZ.define({
   id: "rescue",
   setup(ctx) {
@@ -40,15 +40,13 @@ RZ.define({
 
     // K — ускорение для тестовой страницы (на rezka мир страницы сюда не дотягивается, всегда 1)
     const K = globalThis.__rzRescueTimeScale || 1;
-    const CHECK_EVERY = 30000 * K; // пока CDN не ожил
-    const SLOW_AFTER = 10; // после 10 неудачных проверок — раз в 2 минуты
-    const FORCE_AFTER = 60000 * K; // CDN жив минуту, а удобного момента нет — переключаем всё равно
-    const FRESH = 35000 * K; // проверка старше — перед переключением проверяем заново
-    const FIRST_WAIT = 5000 * K; // дать CDN пару секунд после сбоя
+    const FIRST_WAIT = 1000 * K;
+    // пауза между проверками, пока CDN не ожил: 5 раз по 4 с, 10 раз по 10 с, дальше раз в 30 с
+    const checkGap = (n) => (n <= 5 ? 4000 : n <= 15 ? 10000 : 30000) * K;
 
     const isMp4 = (v) => !!v && /^https?:/i.test(v.currentSrc || "") && /\.mp4$/i.test((v.currentSrc || "").split(/[?#]/)[0]);
     let src = ""; // mp4, на котором сейчас сидим
-    let fails = 0, okFirst = 0, okLast = 0, nextCheck = 0, busy = false, stalled = false;
+    let fails = 0, nextCheck = 0, busy = false, stalled = false;
     let switches = []; // времена переключений: если плеер сразу падает обратно — реже пробуем
     const ignore = new Set(); // чужие mp4 (реклама, трейлер)
 
@@ -60,33 +58,30 @@ RZ.define({
 
     async function check(v) {
       busy = true;
-      const r = await ask("rescue-check", { url: v.currentSrc }, 15000);
+      const r = await ask("rescue-check", { url: v.currentSrc }, 40000);
       busy = false;
-      const t = Date.now();
       if (r && r.known === false) {
         ignore.add(src);
         ctx.log("rescue", { ev: "skip-unknown", from: r.from || null });
         return;
       }
-      if (r && r.ok) {
-        if (!okFirst) {
-          okFirst = t;
-          ctx.log("rescue", { ev: "cdn-ok", ms: r.ms, fails });
-        }
-        okLast = t;
-        nextCheck = t + CHECK_EVERY;
-      } else {
+      if (!r || !r.ok) {
         fails++;
-        okFirst = okLast = 0;
-        nextCheck = t + CHECK_EVERY * (fails >= SLOW_AFTER ? 4 : 1);
+        nextCheck = Date.now() + checkGap(fails);
         if (fails === 1 || fails % 5 === 0) ctx.log("rescue", { ev: "cdn-down", fails, st: r ? r.st : null, err: r ? r.err : "timeout" });
+        return;
       }
+      ctx.log("rescue", { ev: "cdn-ok", ms: r.ms, fails });
+      // пока проверяли, плеер мог сам уйти с этого mp4 (другая серия, качество)
+      const cur = ctx.video();
+      if (cur !== v || !isMp4(v) || v.currentSrc.split(/[?#]/)[0] !== src || v.ended) return;
+      await doSwitch(v, v.paused ? "pause" : v.seeking ? "seek" : stalled || v.readyState < 3 ? "stall" : "play");
     }
 
-    // Если после наших переключений плеер снова и снова падает на mp4, ждём дольше: 0, 1, 3, 7 … минут (до 15).
+    // Если после наших переключений плеер снова и снова падает на mp4, ждём дольше: 0, 20 с, 1 мин, 2 мин 20 с … (до 15 мин).
     function backoff() {
       const recent = switches.filter((t) => Date.now() - t < 30 * 60000).length;
-      return Math.min(15, Math.pow(2, recent) - 1) * 60000 * K;
+      return Math.min(45, Math.pow(2, recent) - 1) * 20000 * K;
     }
 
     async function doSwitch(v, why) {
@@ -95,18 +90,18 @@ RZ.define({
       const r = await ask("rescue-switch", before, 30000);
       busy = false;
       switches.push(Date.now());
-      okFirst = okLast = 0;
       ctx.log("rescue", Object.assign({ ev: r && r.ok ? "switched" : "switch-fail", why, ct: Math.round(before.t) }, r || { err: "timeout" }));
       if (r && r.ok) {
-        const nv = ctx.video();
+        const nv = document.querySelector("#oframecdnplayer video") || ctx.video(); // ctx.video() узнаёт о новом <video> не сразу
         if (nv && D) D.osd(nv, globalThis.RZ_I18N.t("CDN снова отвечает — видео опять грузится кусками"), 3500);
         src = "";
-      } else nextCheck = Date.now() + CHECK_EVERY + backoff();
+      } else nextCheck = Date.now() + checkGap(1) + backoff();
     }
 
     ctx.interval(() => {
       if (busy) return;
       const v = ctx.video();
+      if (v && !v.isConnected) return; // плеер только что заменил <video>
       if (!isMp4(v)) {
         if (src) ctx.log("rescue", { ev: "mp4-end" });
         src = "";
@@ -118,18 +113,11 @@ RZ.define({
       if (cur !== src) {
         src = cur;
         fails = 0;
-        okFirst = okLast = 0;
         nextCheck = t + FIRST_WAIT + backoff(); // после неудачных возвратов — дольше
         ctx.log("rescue", { ev: "mp4", ct: Math.round(v.currentTime), wait: Math.round((nextCheck - t) / 1000) });
         return;
       }
-      if (t >= nextCheck) return void check(v);
-      if (!okFirst) return;
-      // CDN жив: переключаемся в удобный момент
-      const moment = v.paused ? "pause" : v.seeking ? "seek" : stalled || v.readyState < 3 ? "stall" : t - okFirst >= FORCE_AFTER ? "timeout" : null;
-      if (!moment) return;
-      if (t - okLast > FRESH) return void check(v); // проверка устарела — сначала проверить
-      doSwitch(v, moment);
-    }, 1000);
+      if (t >= nextCheck) check(v);
+    }, 500);
   },
 });

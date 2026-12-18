@@ -99,14 +99,17 @@
     "Ролики в плеере": "Video ads in the player",
     "Баннеры и рекламный фон": "Banners and ad background",
     "Защита от сбоев CDN": "CDN failure protection",
-    ["Плеер rezka при первом же сбое CDN переходит с загрузки кусками на один цельный mp4: буфер падает до " +
-      "нескольких секунд и видео подвисает до конца серии. Модуль повторяет неудачный запрос, а если плеер всё-таки " +
-      "ушёл на mp4 — проверяет CDN и, как только он ожил, возвращает загрузку кусками на той же секунде, без перезагрузки."]:
-      "On the very first CDN hiccup the rezka player switches from segmented loading to a single whole mp4: the buffer " +
-      "drops to a few seconds and the video keeps stalling until the end of the episode. This module retries the failed " +
-      "request, and if the player has already fallen back to mp4, it watches the CDN and, once it is back, restores " +
-      "segmented loading at the same second, without reloading.",
-    "Повторять неудачный запрос списка кусков (до 8 секунд)": "Retry a failed segment-list request (up to 8 seconds)",
+    "Сбой сервера почти не заметен": "Server failures barely show",
+    "Видео сразу берётся с запасного сервера, без остановки.": "Video comes from the backup server right away, without stopping.",
+    "Быстрый возврат": "Quick return",
+    "Если плеер ушёл на mp4, обратно — за полсекунды, а не через минуту.": "If the player fell back to mp4, it returns in half a second instead of a minute.",
+    ["Если сервер видео сбоит, модуль сразу берёт тот же кусок с запасного. Когда не отвечают оба, плеер rezka " +
+      "переходит на цельный mp4, где буфер всего несколько секунд: модуль ускоряет этот переход и возвращает загрузку " +
+      "кусками, как только сервер ожил, — на той же секунде и без перезагрузки."]:
+      "When the video server fails, this module takes the same segment from the backup server right away. If neither " +
+      "responds, the rezka player falls back to a whole mp4 with a buffer of only a few seconds: the module speeds up " +
+      "that switch and restores segmented loading as soon as the server is back, at the same second, without reloading.",
+    "При сбое брать видео с запасного сервера и не бросать загрузку": "On failure, use the backup server and keep loading",
     "Возвращать загрузку кусками, если плеер ушёл на mp4": "Restore segmented loading if the player fell back to mp4",
 
     // ---------- кнопка пропуска (content/modules/skip.js) ----------
@@ -385,14 +388,19 @@
     "во время подвисания": "during a stall",
     "при перемотке": "on seek",
     "CDN жив уже минуту": "the CDN has been up for a minute",
+    "без остановки": "during playback",
+    "кусок {n} взяли с запасного сервера {h} за {ms} мс (основной: {fails})": "segment {n} taken from the backup server {h} in {ms} ms (main: {fails})",
+    "<b>кусок не отдаётся</b> ({err}) — держим загрузку, в буфере {a} с": "<b>a segment isn't loading</b> ({err}) — keeping the loader alive, {a} s in buffer",
+    "куски снова идут, плеер остался на загрузке кусками (сбой длился {n} с)": "segments are loading again, the player stayed on segmented loading (the failure lasted {n} s)",
+    "<b>буфер кончился, оба сервера молчат</b> {n} с — отпускаем плеер на mp4": "<b>buffer ran out, no server responded</b> for {n} s — letting the player fall back to mp4",
     "список кусков получен с {n}-й попытки за {ms} мс (сбои: {fails}) — плеер остался на загрузке кусками":
       "segment list received on attempt {n} in {ms} ms (failures: {fails}) — the player stayed on segmented loading",
-    "<b>список кусков не получен</b> за {n} попыток ({fails}) — плеер пробует сам":
-      "<b>segment list not received</b> after {n} attempts ({fails}) — the player is trying on its own",
+    "<b>список кусков не получен</b> за {n} попыток ({fails}) — плеер переходит к следующему варианту":
+      "<b>segment list not received</b> after {n} attempts ({fails}) — the player moves on to the next option",
     "<b>плеер ушёл на цельный mp4</b> на {t} — проверим CDN через {n} с":
       "<b>player fell back to a whole mp4</b> at {t} — will check the CDN in {n} s",
     "CDN пока не отвечает (проверка {n}{extra})": "CDN still not responding (check {n}{extra})",
-    "CDN снова отвечает ({ms} мс) — вернём загрузку кусками в удобный момент": "CDN is responding again ({ms} ms) — will restore segmented loading at a convenient moment",
+    "CDN снова отвечает, куски скачаны за {ms} мс — возвращаем загрузку кусками": "CDN is responding again, segments fetched in {ms} ms — restoring segmented loading",
     "<b>вернули загрузку кусками</b> {why}, на {t} (было {ct}), за {ms} мс": "<b>segmented loading restored</b> {why}, at {t} (was {ct}), in {ms} ms",
     "<b>не удалось вернуть загрузку кусками</b>: {err}": "<b>couldn't restore segmented loading</b>: {err}",
     "играет mp4 не из ссылок серии (реклама/трейлер) — не трогаем": "the mp4 playing isn't one of the episode's links (ad/trailer) — leaving it alone",

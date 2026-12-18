@@ -20,7 +20,7 @@ rezka/
                          updates: new version card)
   page/hook.js           runs in the page world: wraps the player's XHR/fetch, tab memory, window.__rzPage API
   page/prefetch.js       parallel segment prefetch engine (page world)
-  page/rescue.js         retries the playlist request and switches mp4 back to HLS (page world)
+  page/rescue.js         backup server, keeping hls.js alive, and the switch from mp4 back to HLS (page world)
   page/player.js         bridge to the Playerjs API (CDNPlayer.api) and sof.tv.cancelNextEpisode (page world)
   page/ads-banners.js    no ads: an empty stand-in for the AMSP banner loader (page world, document_start)
   page/ads-video.js      no ads: removes preroll/midroll from the player settings (page world, document_start)
@@ -92,10 +92,13 @@ RZ.define({
 - Episode sources are a string like `[360p]A or B or C or D,[480p]…`. It comes from
   `initCDNSeriesEvents(…{"streams":…})` on the page and from the `/ajax/get_cdn_series/` response (`url`).
   The alternatives are, in order: HLS on the CDN, HLS on the backup host, mp4 on the CDN, mp4 on the backup host.
-  If the `…mp4:hls:manifest.m3u8` request fails, Playerjs moves to the next alternative, and once it runs out of
-  HLS options it stays on mp4 until the episode ends. `CDNPlayer.api("play", whole string)` puts the player back
+  Both hosts serve identical segments under the same path. On a fatal hls.js error (the playlist didn't open, or a
+  segment failed for ~30 s of retries) Playerjs destroys the loader and moves to the next alternative, and once it runs
+  out of HLS options it stays on mp4 until the episode ends. The hls.js instance is hidden but its methods are shared, so
+  `rescue` wraps `Hls.prototype.trigger` and `loadSource`. `CDNPlayer.api("play", whole string)` puts the player back
   on HLS with every quality available: it creates a new `<video>`, starts from zero and keeps the chosen
   quality. Then `api("seek", second)` restores the position. This is how `rescue` works.
+  Tags inside the string: a leading `[skipads]` skips the video ad, a trailing `[seek:N]` starts at second N.
   `api("play", single url)` leaves only one quality in the menu.
 - rezka's own "next episode" prompt appears only after `ended` (`#play-next-episode`, about 10 s). The sleep
   timer cancels it with `sof.tv.cancelNextEpisode()`.
@@ -135,7 +138,7 @@ is trimmed to 7.8 KB (`chrome.storage.sync` allows 8 KB per key) by dropping the
 | `probe` | background | ping to gstatic.com (internet), the CDN and the site |
 | `wr`, `wr-err`, `ip-change` | background | `net::ERR_*` errors, HTTP ≥ 400, slow responses, CDN server IP changes |
 | `page`, `online`/`offline`, `conn`, `vis` | page | episode/dub change, browser network state, tab hidden |
-| `rescue` | CDN failure recovery | `retry-ok`/`retry-fail` (playlist retries), `mp4` (player fell back to mp4), `cdn-down`/`cdn-ok`, `switched` (`why`: pause/stall/seek/timeout), `switch-fail`, `skip-unknown` (an unrelated mp4) |
+| `rescue` | CDN failure recovery | `retry-ok`/`retry-fail` (playlist retries), `mirror` (segment from the backup server), `hold`/`hold-ok`/`hold-fail` (a segment fails: loader kept alive / loading again / buffer ran out), `mp4` (player fell back to mp4), `cdn-down`/`cdn-ok`, `switched` (`why`: pause/stall/seek/play; also timeout before 1.5.1), `switch-fail`, `skip-unknown` (an unrelated mp4) |
 | `pf-stat`, `pf` | prefetch | every 10 s: total speed, per-connection speed, gain, cache hits; failures and end of episode |
 
 The log keeps 14 days, up to the last 150 sessions. Only the host and the last part of each URL path are
