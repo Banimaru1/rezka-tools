@@ -10,7 +10,7 @@
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-34d399)](https://developer.chrome.com/docs/extensions/mv3/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-a78bfa)](LICENSE)
 
-[Русский](README.md) · **English**
+[Русский](README.md) · **English** · [Website](https://banimaru1.github.io/rezka-tools/en/)
 
 </div>
 

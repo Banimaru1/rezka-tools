@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Расширение для HDrezka: без рекламы и заставок — Rezka Tools</title>
+  <meta name="description" content="Бесплатное расширение для HDrezka (rezka): убирает рекламу, пропускает заставки и титры, само включает следующую серию. Для Chrome, Opera, Edge, Яндекс Браузера.">
+  <link rel="canonical" href="https://banimaru1.github.io/rezka-tools/">
+  <link rel="alternate" hreflang="ru" href="https://banimaru1.github.io/rezka-tools/">
+  <link rel="alternate" hreflang="en" href="https://banimaru1.github.io/rezka-tools/en/">
+  <link rel="alternate" hreflang="x-default" href="https://banimaru1.github.io/rezka-tools/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rezka Tools">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Расширение для HDrezka: без рекламы и заставок — Rezka Tools">
+  <meta property="og:description" content="Бесплатное расширение для HDrezka (rezka): убирает рекламу, пропускает заставки и титры, само включает следующую серию. Для Chrome, Opera, Edge, Яндекс Браузера.">
+  <meta property="og:url" content="https://banimaru1.github.io/rezka-tools/">
+  <meta property="og:image" content="https://banimaru1.github.io/rezka-tools/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0a0e0e">
+  <link rel="icon" type="image/png" href="site/icon.png">
+  <link rel="stylesheet" href="site/style.css">
+  <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Rezka Tools", "url": "https://banimaru1.github.io/rezka-tools/", "description": "Бесплатное расширение для HDrezka (rezka): убирает рекламу, пропускает заставки и титры, само включает следующую серию. Для Chrome, Opera, Edge, Яндекс Браузера.", "applicationCategory": "BrowserApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": ["ru", "en"], "isAccessibleForFree": true, "license": "https://opensource.org/license/mit", "downloadUrl": "https://github.com/Banimaru1/rezka-tools/releases/latest", "sameAs": "https://github.com/Banimaru1/rezka-tools", "image": "https://banimaru1.github.io/rezka-tools/img/og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Как убрать рекламу на HDrezka?", "acceptedAnswer": {"@type": "Answer", "text": "Установите расширение и обновите страницу: ролик перед серией, баннеры и рекламный фон исчезнут. Это можно отключить: «Модули» → «Без рекламы»."}}, {"@type": "Question", "name": "Как пропускать заставки автоматически?", "acceptedAnswer": {"@type": "Answer", "text": "В окне расширения включите «Пропускать заставку сразу». Там же есть переключатель для пересказа «Ранее в сериале»."}}, {"@type": "Question", "name": "Работает ли оно на зеркалах?", "acceptedAnswer": {"@type": "Answer", "text": "Да, если в адресе сайта есть rezka или hdrezka."}}, {"@type": "Question", "name": "Что делать, если у серии нет таймкодов?", "acceptedAnswer": {"@type": "Answer", "text": "Если таймкоды есть у соседней серии, расширение возьмёт примерную заставку оттуда. Ещё начало и конец можно отметить самому в меню плеера."}}, {"@type": "Question", "name": "Это бесплатно? Собирает ли расширение данные?", "acceptedAnswer": {"@type": "Answer", "text": "Бесплатно, код открыт по лицензии MIT. Своего сервера и статистики у расширения нет: журнал хранится в вашем браузере, настройки — там же и, если включена синхронизация, в вашем аккаунте Chrome. За таймкодами оно обращается к IntroDB и SkipDB, за новостями о версиях — к GitHub."}}, {"@type": "Question", "name": "Есть ли версия для Firefox или телефона?", "acceptedAnswer": {"@type": "Answer", "text": "Пока нет. Работает на компьютере в Chrome и браузерах на его основе."}}]}]</script>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="logo" href="./"><img src="site/icon.png" width="128" height="128" alt="">Rezka Tools</a>
+    <a class="opt" href="#features">Возможности</a>
+    <a class="opt" href="#install">Установка</a>
+    <a class="opt" href="#faq">Вопросы</a>
+    <span class="lang"><a href="./" aria-current="page" lang="ru">RU</a><a href="en/" hreflang="en" lang="en">EN</a></span>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <h1>HDrezka без рекламы и заставок</h1>
+      <p>Rezka Tools — бесплатное расширение для браузера. Убирает рекламу на rezka, пропускает заставки и титры и само включает следующую серию.</p>
+      <div class="cta"><a class="btn" href="https://github.com/Banimaru1/rezka-tools/releases/latest">Скачать с GitHub</a><small>Chrome, Opera, Edge, Яндекс Браузер, Brave</small></div>
+    </div>
+
+    <div class="player" role="group" aria-label="Пример: плеер с отметками Rezka Tools">
+      <svg viewBox="0 0 1080 567" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071620"/><stop offset=".7" stop-color="#14465a"/><stop offset="1" stop-color="#2f7181"/></linearGradient>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123c4b"/><stop offset="1" stop-color="#040b10"/></linearGradient>
+          <linearGradient id="lt" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect width="1080" height="380" fill="url(#sky)"/>
+        <g fill="#d9eef2"><circle cx="120" cy="80" r="1.6"/><circle cx="212" cy="150" r="1.1"/><circle cx="330" cy="60" r="1.4"/><circle cx="428" cy="132" r="1"/><circle cx="520" cy="44" r="1.7"/><circle cx="610" cy="118" r="1.1"/><circle cx="702" cy="66" r="1.3"/><circle cx="906" cy="52" r="1.5"/><circle cx="992" cy="138" r="1.1"/><circle cx="62" cy="196" r="1.1"/></g>
+        <path class="beam" d="M805 218 L150 120 L150 300 Z" fill="url(#lt)"/>
+        <path d="M0 350 Q140 316 290 348 Q430 376 560 380 L560 385 L0 385 Z" fill="#0c2b37"/>
+        <rect y="376" width="1080" height="191" fill="url(#sea)"/>
+        <g stroke="#6fb2bf" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"><path d="M70 420h150M300 408h90M470 440h130M180 476h110M460 500h120M380 530h90"/></g>
+        <path d="M640 412 Q690 338 770 330 L850 328 Q950 344 1080 388 L1080 567 L700 567 Q610 470 640 412 Z" fill="#050d11"/>
+        <path d="M788 332 L794 236 H816 L822 332 Z" fill="#dfe9ea"/><path d="M790.5 292h29l1.2 18h-31.4zM793 254h24l1 16h-26z" fill="#b4483f"/>
+        <rect x="789" y="230" width="32" height="6" rx="2" fill="#0b171c"/><rect x="796" y="208" width="18" height="22" fill="#ffe9a8"/><path d="M792 208 L805 194 L818 208 Z" fill="#0b171c"/>
+      </svg>
+      <div class="title" aria-hidden="true"><b></b></div>
+      <div class="ep">Маяк · 1 сезон, 4 серия</div>
+      <button class="skip" type="button"><i></i><span>Пропустить заставку</span></button>
+      <div class="bar">
+        <button class="toggle" type="button" aria-label="Запустить пример"><svg class="play" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg><svg class="pause" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
+        <span class="time">5:30</span>
+        <div class="track" role="slider" tabindex="0" aria-label="Перемотка примера" aria-valuemin="0" aria-valuemax="2580" aria-valuenow="330"><div class="fill"></div><div class="knob"></div></div>
+        <span>43:00</span>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><i style="--c:var(--recap)"></i>Пересказ</li><li><i style="--c:var(--intro)"></i>Заставка</li><li><i style="--c:var(--outro)"></i>Титры</li><li><i style="--c:var(--preview)"></i>Анонс</li>
+      <li>Попробуйте: кнопка в плеере<span class='kb'> или <kbd>Enter</kbd></span></li>
+    </ul>
+
+    <section id="features">
+      <h2>Что умеет расширение</h2>
+      <dl class="feats">
+        <div><dt>Убирает рекламу</dt><dd>Серия начинается сразу: без ролика с отсчётом перед ней и без ролика посередине. Баннеры и рекламный фон сайта тоже исчезают.</dd></div>
+        <div><dt>Пропускает заставки, пересказы и титры</dt><dd>Кнопка появляется в плеере в нужный момент. Можно включить и пропуск без кнопки. Таймкоды берутся из открытых баз IntroDB и SkipDB.</dd></div>
+        <div><dt>Само включает следующую серию</dt><dd>На титрах идёт обратный отсчёт с кнопкой «Отмена». После последней серии сезона начинается следующий сезон.</dd></div>
+        <div><dt>Таймер сна</dt><dd>Прямо в меню плеера: от 15 минут до полутора часов или до конца серии. Звук плавно гаснет, видео встаёт на паузу.</dd></div>
+        <div><dt>Звук и картинка</dt><dd>Тихие диалоги громче, взрывы тише. Для тёмных сцен есть яркость и контраст.</dd></div>
+        <div><dt>Меньше подвисаний</dt><dd>Следующие куски видео загружаются заранее. Если сервер сбоит, расширение само возвращает нормальную загрузку, без перезагрузки страницы.</dd></div>
+        <div><dt>Прогресс на кнопках серий</dt><dd>Полоска показывает, сколько просмотрено, галочка — что серия досмотрена.</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Как это выглядит</h2>
+      <div class="look">
+        <figure class="pop"><img src="img/popup.png" width="720" height="1275" alt="Окно расширения Rezka Tools с таймкодами серии" loading="lazy"><figcaption>Окно расширения: отрезки серии, сдвиг для озвучки и быстрые настройки.</figcaption></figure>
+        <div>
+          <figure><img src="img/log.png" width="2560" height="1960" alt="Журнал сети и плеера Rezka Tools с графиками" loading="lazy"><figcaption>Журнал помогает понять, почему подвисало видео: сервер, провайдер или Wi-Fi.</figcaption></figure>
+          <div class="keys"><h3>Горячие клавиши</h3><ul><li><span><kbd>Enter</kbd></span>нажать кнопку пропуска</li><li><span><kbd>S</kbd></span>пропустить отрезок</li><li><span><kbd>N</kbd></span>следующая серия</li><li><span><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></span>прыжок на 85 секунд</li><li><span><kbd>[</kbd> <kbd>]</kbd></span>скорость</li></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Как установить</h2>
+      <ol class="steps">
+        <li><div><h3>Скачайте архив</h3><p>Файл <code>rezka-tools-….zip</code> лежит на <a href="https://github.com/Banimaru1/rezka-tools/releases/latest">странице последней версии</a>. Распакуйте его в папку, которую не будете удалять.</p></div></li>
+        <li><div><h3>Откройте страницу расширений</h3><p>В адресной строке введите <code>chrome://extensions</code> (в Opera — <code>opera://extensions</code>, в Edge — <code>edge://extensions</code>) и включите «Режим разработчика».</p></div></li>
+        <li><div><h3>Загрузите папку</h3><p>Нажмите «Загрузить распакованное расширение» и выберите распакованную папку.</p></div></li>
+        <li><div><h3>Откройте серию на rezka</h3><p>В плеере появятся отметки и кнопка пропуска. Если страница уже была открыта, обновите её.</p></div></li>
+      </ol>
+      <div class="after"><p class="note">Когда выйдет новая версия, расширение само об этом скажет. Чтобы обновить, распакуйте новый архив в ту же папку и нажмите «Обновить» на странице расширений.</p><a class="btn" href="https://github.com/Banimaru1/rezka-tools/releases/latest">Скачать с GitHub</a></div>
+    </section>
+
+    <section id="faq">
+      <h2>Частые вопросы</h2>
+      <div class="faq">
+        <details open><summary><h3>Как убрать рекламу на HDrezka?</h3></summary><p>Установите расширение и обновите страницу: ролик перед серией, баннеры и рекламный фон исчезнут. Это можно отключить: «Модули» → «Без рекламы».</p></details>
+        <details><summary><h3>Как пропускать заставки автоматически?</h3></summary><p>В окне расширения включите «Пропускать заставку сразу». Там же есть переключатель для пересказа «Ранее в сериале».</p></details>
+        <details><summary><h3>Работает ли оно на зеркалах?</h3></summary><p>Да, если в адресе сайта есть rezka или hdrezka.</p></details>
+        <details><summary><h3>Что делать, если у серии нет таймкодов?</h3></summary><p>Если таймкоды есть у соседней серии, расширение возьмёт примерную заставку оттуда. Ещё начало и конец можно отметить самому в меню плеера.</p></details>
+        <details><summary><h3>Это бесплатно? Собирает ли расширение данные?</h3></summary><p>Бесплатно, код открыт по лицензии MIT. Своего сервера и статистики у расширения нет: журнал хранится в вашем браузере, настройки — там же и, если включена синхронизация, в вашем аккаунте Chrome. За таймкодами оно обращается к IntroDB и SkipDB, за новостями о версиях — к GitHub.</p></details>
+        <details><summary><h3>Есть ли версия для Firefox или телефона?</h3></summary><p>Пока нет. Работает на компьютере в Chrome и браузерах на его основе.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap">
+    <nav><a href="https://github.com/Banimaru1/rezka-tools">Код на GitHub</a><a href="https://github.com/Banimaru1/rezka-tools/blob/main/CHANGELOG.md">История версий</a><a href="https://github.com/Banimaru1/rezka-tools/issues">Сообщить об ошибке</a></nav>
+    <p>Rezka Tools — независимый проект, не связанный с HDrezka, IntroDB, SkipDB или IMDb. Расширение не размещает и не распространяет видео, оно только улучшает работу плеера на открытой вами странице.</p>
+  </div></footer>
+
+  <script type="application/json" id="demo-text">{"ep": "Маяк · 1 сезон, {n} серия", "name": {"recap": "пересказ", "intro": "заставка", "outro": "титры", "preview": "анонс"}, "title": {"recap": "Ранее в сериале…", "intro": "Маяк", "outro": "Режиссёр\nОператор\nКомпозитор", "preview": "В следующей серии…"}, "skip": {"recap": "Пропустить пересказ", "intro": "Пропустить заставку"}, "next": "Следующая серия через {n}", "play": "Запустить пример", "pause": "Остановить пример"}</script>
+  <script src="site/demo.js" defer></script>
+</body>
+</html>
