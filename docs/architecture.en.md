@@ -22,10 +22,12 @@ rezka/
   page/prefetch.js       parallel segment prefetch engine (page world)
   page/rescue.js         retries the playlist request and switches mp4 back to HLS (page world)
   page/player.js         bridge to the Playerjs API (CDNPlayer.api) and sof.tv.cancelNextEpisode (page world)
+  page/ads-banners.js    no ads: an empty stand-in for the AMSP banner loader (page world, document_start)
+  page/ads-video.js      no ads: removes preroll/midroll from the player settings (page world, document_start)
   bg/sw.js               service worker: loads the background modules
   bg/core.js             background core: {rz:"type"} messages, DB writes, injects hook.js
   bg/modules/*.js        background modules (skip: IntroDB/SkipDB, own marks, neighbour-episode guess, badge;
-                         share: sends own marks to the databases; updates: checks GitHub releases;
+                         share: sends own marks to the databases; ads: registers page/ads-*.js; updates: checks GitHub releases;
                          sync: copies SYNC_KEYS to chrome.storage.sync; netlog: pings and chrome.webRequest)
   ui/log.html|js|css     the "Log" / "Modules" / "PC network" page
   ui/popup.html|js|css   popup: episode timestamps, dub offset, skip settings
@@ -99,6 +101,11 @@ RZ.define({
   timer cancels it with `sof.tv.cancelNextEpisode()`.
 - That prompt builds the player with autoplay (`buildCDNPlayer('autoplay')`), but a click on an episode button doesn't:
   the video loads paused. So after our own switch, `skip` waits for the new video and calls `CDNPlayer.api("play")`.
+- Ads. Banners are shown by the global `AMSP.loadAsset()`, whose loader comes from a third-party domain; the padding for
+  the ad background comes from the `active-brand`/`has-brand` classes on `body`. Video ads are the `preroll`/`midroll`
+  fields in the last argument of `sof.tv.initCDNSeriesEvents` / `initCDNMoviesEvents`, and the site keeps that object
+  when the episode changes. All of this has to be caught before the site's scripts run, so `page/ads-*.js` are not
+  injected through `inject-hook` but registered with `chrome.scripting.registerContentScripts` (MAIN world, `document_start`).
 
 ## Storage
 

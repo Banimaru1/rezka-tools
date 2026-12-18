@@ -42,6 +42,18 @@
       },
     },
     {
+      id: "ads",
+      name: "Без рекламы",
+      description:
+        "Убирает рекламу на rezka: ролик перед серией и посреди неё, баннеры вокруг плеера и внизу экрана, рекламный фон сайта. " +
+        "После переключения обновите страницу.",
+      defaultEnabled: true,
+      settings: {
+        video: { label: "Ролики в плеере", type: "bool", default: true },
+        banners: { label: "Баннеры и рекламный фон", type: "bool", default: true },
+      },
+    },
+    {
       id: "progress",
       name: "Прогресс на кнопках серий",
       description:

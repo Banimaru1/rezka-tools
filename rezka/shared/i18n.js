@@ -91,6 +91,13 @@
       "This module fetches the next segments in parallel ahead of time and hands them to the player from memory. " +
       "It helps when the server limits each connection rather than the whole line — the log shows it (“Prefetch”).",
     "Сколько кусков качать параллельно наперёд": "How many segments to fetch ahead in parallel",
+    "Без рекламы": "No ads",
+    ["Убирает рекламу на rezka: ролик перед серией и посреди неё, баннеры вокруг плеера и внизу экрана, рекламный фон сайта. " +
+      "После переключения обновите страницу."]:
+      "Removes ads on rezka: the video before and in the middle of an episode, banners around the player and at the bottom " +
+      "of the screen, and the site's ad background. Reload the page after switching.",
+    "Ролики в плеере": "Video ads in the player",
+    "Баннеры и рекламный фон": "Banners and ad background",
     "Защита от сбоев CDN": "CDN failure protection",
     ["Плеер rezka при первом же сбое CDN переходит с загрузки кусками на один цельный mp4: буфер падает до " +
       "нескольких секунд и видео подвисает до конца серии. Модуль повторяет неудачный запрос, а если плеер всё-таки " +
@@ -423,6 +430,9 @@
     "Файлы уже обновлены, но браузер ещё держит прежнюю версию. После перезапуска эта страница закроется, а вкладки с rezka нужно обновить.": "The files are already updated, but the browser is still running the previous version. This page will close after the restart, and you'll need to refresh your rezka tabs.",
     "Последняя версия — {v}": "Up to date — {v}",
     "Есть версия {v}": "Version {v} is out",
+    "Серия начинается сразу, а баннеры и рекламный фон сайта исчезли.": "Episodes start right away, and the site's banners and ad background are gone.",
+    "Выключается в настройках": "Can be turned off in settings",
+    "Модуль «Без рекламы»: ролики и баннеры — отдельно.": "The “No ads” module: video ads and banners separately.",
     "Кнопки пропуска выше": "Skip buttons sit higher",
     "Больше не закрывают кнопки плеера.": "They no longer cover the player's own buttons.",
     "Кнопка «Проверить обновление»": "“Check for updates” button",

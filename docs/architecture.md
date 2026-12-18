@@ -21,10 +21,12 @@ rezka/
   page/prefetch.js       движок параллельной предзагрузки сегментов (мир страницы)
   page/rescue.js         повтор запроса списка кусков и возврат с mp4 на куски (мир страницы)
   page/player.js         мост к API Playerjs (CDNPlayer.api) и к sof.tv.cancelNextEpisode (мир страницы)
+  page/ads-banners.js    без рекламы: пустышка вместо загрузчика баннеров AMSP (мир страницы, document_start)
+  page/ads-video.js      без рекламы: убирает preroll/midroll из настроек плеера (мир страницы, document_start)
   bg/sw.js               service worker: подключает фоновые модули
   bg/core.js             ядро фона: сообщения {rz:"тип"}, запись в БД, внедрение hook.js
   bg/modules/*.js        модули фона (skip — IntroDB/SkipDB + свои отметки + догадка по соседней серии + значок,
-                         share — отправка своих отметок в базы, updates — проверка релизов на GitHub,
+                         share — отправка своих отметок в базы, ads — регистрация page/ads-*.js, updates — проверка релизов на GitHub,
                          sync — копия ключей SYNC_KEYS в chrome.storage.sync, netlog — пинг и chrome.webRequest)
   ui/log.html|js|css     страница «Журнал» / «Модули» / «Интернет на ПК»
   ui/popup.html|js|css   всплывающее окно: таймкоды серии, сдвиг озвучки, настройки пропуска
@@ -91,6 +93,11 @@ RZ.define({
   отменяет через `sof.tv.cancelNextEpisode()`.
 - Эта подсказка собирает плеер с автозапуском (`buildCDNPlayer('autoplay')`), а клик по кнопке серии — без него: видео
   загружается на паузе. Поэтому после нашего переключения `skip` ждёт новое видео и вызывает `CDNPlayer.api("play")`.
+- Реклама. Баннеры показывает глобальный `AMSP.loadAsset()`, его загрузчик приходит со стороннего домена, а отступ под
+  фон дают классы `active-brand`/`has-brand` на `body`. Ролики — поля `preroll`/`midroll` в последнем аргументе
+  `sof.tv.initCDNSeriesEvents` / `initCDNMoviesEvents`; сайт хранит этот объект и при смене серии. Всё это надо
+  перехватить до скриптов сайта, поэтому `page/ads-*.js` не внедряются через `inject-hook`, а регистрируются
+  `chrome.scripting.registerContentScripts` (мир MAIN, `document_start`).
 
 ## Хранилище
 

@@ -2,6 +2,12 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.5.0
+
+- **No ads.** Episodes and films start right away, without the countdown video ad, and there is no ad in the middle of
+  an episode either. Banners around the player and at the bottom of the screen and the site's ad background are gone.
+- New "No ads" module in the settings: video ads and banners can be switched separately. Reload the page after switching.
+
 ## 1.4.1
 
 - **The next episode starts by itself.** After the countdown, <kbd>Enter</kbd>, <kbd>N</kbd> or the "Next episode" button,

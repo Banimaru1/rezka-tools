@@ -2,9 +2,9 @@
 
 <img src="icons/128.png" width="96" alt="Rezka Tools">
 
-# Rezka Tools
+# Rezka Tools: HDrezka browser extension
 
-**Skip intros and credits, a sleep timer and steadier video loading for HDrezka**
+**HDrezka without ads: skip intros and credits, a sleep timer and steadier video loading**
 
 [![Release](https://img.shields.io/github/v/release/Banimaru1/rezka-tools?color=0ea5e9)](https://github.com/Banimaru1/rezka-tools/releases/latest)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-34d399)](https://developer.chrome.com/docs/extensions/mv3/)
@@ -13,6 +13,9 @@
 [Русский](README.md) · **English**
 
 </div>
+
+A free, open-source extension for watching series and films on HDrezka (rezka) in Chrome, Opera, Edge, Yandex Browser
+and Brave. It removes ads, skips intros and starts the next episode by itself.
 
 ---
 
@@ -27,6 +30,7 @@
   player, or fully automatic skipping. Segments are shown as colored marks on the seek bar.
 - ▶️ **Next episode on the credits.** A countdown with a Cancel button; after a season's last episode it
   moves on to the next season.
+- 🚫 **No ads.** No video ad before or during an episode, no banners and no ad background on the site.
 - 🌙 **Sleep timer** right in the player's gear menu: 15 min to 1.5 hours, "until the end of the episode" or
   "2–3 more episodes". The sound fades out and the video pauses.
 - 📺 **Progress on episode buttons**: a bar shows how much you've watched, a check mark means finished.
@@ -115,6 +119,18 @@ per dub in the popup, and it applies to every episode with that dub.
 **No marks for an episode?** Add them yourself: gear menu → My marks. "Send to the databases" in the same menu
 publishes them to IntroDB and SkipDB so others can skip the intro too. Connect a database in the extension popup
 ("Help others"): IntroDB needs a free account and a key, SkipDB works without an account.
+
+## FAQ
+
+**How do I remove ads on HDrezka?** Install the extension and reload the page: the video ad before an episode, the
+banners and the ad background are gone. To turn it off, go to Modules → No ads.
+
+**How do I skip intros automatically?** Turn on instant intro skipping in the extension popup; the switch for recaps
+is there too. For credits, go to Modules.
+
+**Does it work on mirrors?** Yes, if the site address contains `rezka` or `hdrezka`.
+
+**Is there a Firefox or mobile version?** Not yet, only Chromium-based desktop browsers.
 
 ## Privacy
 

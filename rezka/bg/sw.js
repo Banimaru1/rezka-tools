@@ -7,5 +7,6 @@ importScripts(
   "/rezka/bg/modules/skip.js",
   "/rezka/bg/modules/share.js",
   "/rezka/bg/modules/updates.js",
+  "/rezka/bg/modules/ads.js",
   "/rezka/bg/modules/sync.js"
 );
