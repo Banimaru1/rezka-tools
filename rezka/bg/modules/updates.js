@@ -39,13 +39,15 @@
 
   const ours = (u) => (String(u || "").startsWith(HOME) ? u : null);
   let running = null;
-  function check() {
-    return (running = running || doCheck().finally(() => (running = null)));
+  // force — по кнопке «Проверить обновление»: сразу, даже если недавно проверяли или модуль выключен
+  async function check(force) {
+    if (force && running) await running;
+    return (running = running || doCheck(force).finally(() => (running = null)));
   }
-  async function doCheck() {
+  async function doCheck(force) {
     const u = await get(K.update);
-    if (!S.resolveSettings(await get(S.SETTINGS_KEY)).updates.enabled) return u;
-    if (Date.now() - (u.checked || 0) < (u.failed ? RETRY : EVERY)) return u;
+    if (!force && !S.resolveSettings(await get(S.SETTINGS_KEY)).updates.enabled) return u;
+    if (!force && Date.now() - (u.checked || 0) < (u.failed ? RETRY : EVERY)) return u;
     const next = Object.assign({}, u, { checked: Date.now() });
     const ctl = new AbortController(), h = setTimeout(() => ctl.abort(), 8000);
     try {
@@ -70,16 +72,19 @@
     return next;
   }
 
-  // Для карточки на странице и всплывающего окна: { cur, news, update: {v, url, zip, notes, dismissed} | null }
-  RZB.handle("update-state", async () => {
-    const u = await check(), n = await get(K.news);
-    const on = S.resolveSettings(await get(S.SETTINGS_KEY)).updates.enabled;
+  // Для карточки на странице и всплывающего окна: { cur, failed, news, update: {v, url, zip, notes, dismissed} | null }
+  async function state(force) {
+    const u = await check(force), n = await get(K.news);
+    const on = force || S.resolveSettings(await get(S.SETTINGS_KEY)).updates.enabled;
     return {
       cur: cur(),
+      failed: !!u.failed,
       news: n.show === cur() ? n.show : null,
       update: on && u.latest && newer(u.latest, cur()) ? { v: u.latest, url: u.url, zip: u.zip, notes: u.notes || {}, dismissed: u.dismissed === u.latest } : null,
     };
-  });
+  }
+  RZB.handle("update-state", () => state(false));
+  RZB.handle("update-check", () => state(true));
   RZB.handle("update-dismiss", async (m) => {
     const u = await get(K.update);
     u.dismissed = String(m.v);

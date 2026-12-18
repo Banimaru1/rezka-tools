@@ -41,7 +41,26 @@ p { margin: 0 0 10px; }
 .seg button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; transition: background .15s, color .15s; }
 .seg button:hover { color: var(--text); background: rgba(255, 255, 255, .05); } /* не как у активной вкладки */
 .seg button.on { background: var(--accent-2); color: #fff; }
-.lang { margin-left: auto; }
+.upd { margin-left: auto; position: relative; }
+.upd > button { padding: 8px 14px; color: var(--muted); white-space: nowrap; }
+.upd > button:hover { color: #fff; }
+.upd > button:disabled { cursor: default; background: var(--card); color: var(--muted); }
+.upd > button.ok { color: var(--green); background: var(--card); }
+.upd > button.bad { color: var(--amber); background: var(--card); }
+.upd > button.new { color: #fff; background: var(--accent-2); }
+.updbox { position: absolute; right: 0; top: calc(100% + 12px); width: 340px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+.updbox h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.updbox ul { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.updbox li { position: relative; padding-left: 14px; }
+.updbox li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.updbox li b { display: block; font-weight: 600; }
+.updbox li span, .updbox p { color: var(--muted); font-size: 12px; }
+.updbox p { margin: 0 0 12px; }
+.updbox div { display: flex; gap: 8px; }
+.updbox div button { background: var(--card-2); }
+.updbox div button:first-child, .updbox div button:hover { background: var(--accent-2); color: #fff; }
+.top > .lang { margin-left: -16px; }
+@media (max-width: 900px) { .top { gap: 14px; padding: 0 16px; } .top > .lang { margin-left: -4px; } }
 .lang button { padding: 6px 11px; font-size: 12px; font-weight: 600; letter-spacing: .05em; }
 
 /* ---------- layout ---------- */

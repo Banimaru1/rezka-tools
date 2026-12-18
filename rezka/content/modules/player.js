@@ -163,6 +163,7 @@
         sleep.firedEp = curEpKey();
         ctx.log("sleep-fire", { why });
         ctx.playerApi("cancel-next");
+        if (ctx.shared.skip) ctx.shared.skip.stopStart(); // серия как раз переключается — не запускать её
         osd(T("Таймер сна: спокойной ночи"), 4000);
         const g = v && graphFor(v, false);
         if (g && g.ac.state === "running" && v && !v.paused) {

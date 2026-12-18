@@ -802,6 +802,67 @@
     }
   }
 
+  // ---------- проверка обновления (кнопка в шапке) ----------
+  const updBtn = $("#updBtn"), updBox = $("#updBox");
+  let updTimer = 0;
+  const updAsk = (rz) => chrome.runtime.sendMessage({ rz }).then((r) => (r && r.ok ? r.r : null), () => null);
+  function updLabel(text, cls, back) {
+    clearTimeout(updTimer);
+    updBtn.textContent = text;
+    updBtn.className = cls || "";
+    if (back) updTimer = setTimeout(() => updLabel(T("Проверить обновление")), 5000);
+  }
+  const mk = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  // Файлы в папке уже новые, а браузер держит прежнюю версию: страницы читаются с диска, фон — только при перезапуске.
+  async function updStale() {
+    const disk = await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    return !!disk && disk.version !== chrome.runtime.getManifest().version;
+  }
+  function updRestart() {
+    updLabel(T("Нужен перезапуск"), "new");
+    const row = mk("div"), b = mk("button", T("Перезапустить"));
+    b.addEventListener("click", () => chrome.runtime.reload());
+    row.append(b);
+    updBox.replaceChildren(
+      mk("h3", T("Перезапустите расширение")),
+      mk("p", T("Файлы уже обновлены, но браузер ещё держит прежнюю версию. После перезапуска эта страница закроется, а вкладки с rezka нужно обновить.")), row
+    );
+    updBox.hidden = false;
+  }
+  function updShow(u) {
+    const ul = mk("ul"), row = mk("div");
+    for (const n of (u.notes[I18N.lang()] || []).slice(0, 4)) {
+      const li = mk("li");
+      li.append(mk("b", n.t));
+      if (n.d) li.append(mk("span", n.d));
+      ul.append(li);
+    }
+    for (const [text, url] of [["Скачать", u.zip || u.url], ["Подробнее", u.url], ["Расширения", "chrome://extensions"]]) {
+      const b = mk("button", T(text));
+      b.addEventListener("click", () => chrome.tabs.create({ url }));
+      row.append(b);
+    }
+    updBox.replaceChildren(
+      mk("h3", T("Вышла новая версия — {v}", { v: u.v })), ul,
+      mk("p", T("Распакуйте архив в папку расширения поверх старых файлов и нажмите «Обновить» на странице расширений. Настройки сохранятся.")), row
+    );
+    updBox.hidden = false;
+  }
+  updBtn.addEventListener("click", async () => {
+    if (!updBox.hidden) return void (updBox.hidden = true);
+    updBtn.disabled = true;
+    updLabel(T("Проверяю…"));
+    const r = await updAsk("update-check"), stale = !r || (await updStale());
+    updBtn.disabled = false;
+    if (stale) return updRestart();
+    if (r.failed) return updLabel(T("Не удалось проверить"), "bad", true);
+    if (!r.update) return updLabel(T("Последняя версия — {v}", { v: r.cur }), "ok", true);
+    updLabel(T("Есть версия {v}", { v: r.update.v }), "new");
+    updShow(r.update);
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".upd")) updBox.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") updBox.hidden = true; });
+
   // ---------- язык интерфейса ----------
   // Переключатель RU / EN справа в шапке. Пока его не трогали, язык «авто» — по языку браузера.
   const langBtns = document.querySelectorAll("#lang button");

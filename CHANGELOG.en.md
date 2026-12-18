@@ -2,6 +2,14 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.4.1
+
+- **The next episode starts by itself.** After the countdown, <kbd>Enter</kbd>, <kbd>N</kbd> or the "Next episode" button,
+  the new episode used to load but stay paused until you pressed Space.
+- **Skip buttons sit higher.** They no longer cover the player's own buttons in the bottom right corner.
+- **"Check for updates" button.** On the log and settings page, next to RU / EN. It also tells you if the extension
+  still needs a restart.
+
 ## 1.4.0
 
 - **Progress on episode buttons.** A bar shows how much you've watched, a check mark means finished; hover to see where

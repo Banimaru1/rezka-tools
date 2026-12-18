@@ -97,6 +97,8 @@ RZ.define({
   `api("play", single url)` leaves only one quality in the menu.
 - rezka's own "next episode" prompt appears only after `ended` (`#play-next-episode`, about 10 s). The sleep
   timer cancels it with `sof.tv.cancelNextEpisode()`.
+- That prompt builds the player with autoplay (`buildCDNPlayer('autoplay')`), but a click on an episode button doesn't:
+  the video loads paused. So after our own switch, `skip` waits for the new video and calls `CDNPlayer.api("play")`.
 
 ## Storage
 

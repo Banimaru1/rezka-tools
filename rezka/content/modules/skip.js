@@ -17,6 +17,8 @@
   // цвета различимы и на серой (загружено), и на синей (просмотрено rgb(0,173,239)) части полосы
   const COLOR = { recap: "#a78bfa", intro: "#facc15", outro: "#fb923c", preview: "#4ade80" };
   const AUTO = { recap: "autoRecap", intro: "autoIntro", outro: "autoOutro" };
+  // Отступ снизу: над полосой управления rezka ставит справа ещё ряд квадратных кнопок (верх — около 91px от низа плеера)
+  const BOTTOM = "102px";
   const NEAR_END = 15000; // титры считаются «концом серии», если кончаются не раньше чем за 15 с до конца видео
 
   // IMDb ID: rezka прячет ссылку на IMDb за /help/<base64(url)>/.
@@ -94,7 +96,7 @@
         b.type = "button";
         b.dataset.rzSkip = "";
         Object.assign(b.style, {
-          position: "absolute", right: "24px", bottom: "72px", height: "32px", padding: "0 14px",
+          position: "absolute", right: "24px", bottom: BOTTOM, height: "32px", padding: "0 14px",
           backgroundColor: D.BG, color: "#fff", border: "none", outline: "none", borderRadius: "3px",
           font: "400 14px/1 Arial, sans-serif", letterSpacing: "0", textTransform: "none", overflow: "hidden",
           cursor: "pointer", zIndex: "2147483647", display: "inline-flex", alignItems: "center", gap: "7px",
@@ -147,10 +149,10 @@
         if (h) {
           if (btn.parentElement !== h) h.appendChild(btn);
           if (getComputedStyle(h).position === "static") h.style.position = "relative";
-          btn.style.position = "absolute"; btn.style.right = "24px"; btn.style.bottom = "72px";
+          btn.style.position = "absolute"; btn.style.right = "24px"; btn.style.bottom = BOTTOM;
         } else {
           if (btn.parentElement !== document.body) document.body.appendChild(btn);
-          btn.style.position = "fixed"; btn.style.right = "40px"; btn.style.bottom = "130px";
+          btn.style.position = "fixed"; btn.style.right = "40px"; btn.style.bottom = "160px";
         }
       }
       function hide() {
@@ -255,10 +257,44 @@
       function goNext(how) {
         const n = D.nextEpisodeEl();
         if (!n) return false;
+        const v = ctx.video();
+        start = { v, src: v ? v.currentSrc : "", at: performance.now(), next: 0, tries: 0, ran: false };
         n.click();
         ctx.log("skip", { next: true, how });
         return true;
       }
+
+      // ---- автозапуск новой серии ----
+      // По клику на серию rezka собирает плеер без автозапуска: серия загружается, но стоит на паузе. Если переключили
+      // мы (отсчёт, кнопка, Enter, N) — дождаться нового видео и запустить его. Клик самого человека не трогаем.
+      let start = null; // { v, src — прежнее видео; at; next — когда пробовать снова; tries; ran — уже запускалось }
+      const START_WAIT = 20000, START_EVERY = 700;
+      const isNewVideo = (v) => !!v && (v !== start.v || (!!v.currentSrc && v.currentSrc !== start.src));
+      const startOld = (v) => !!start && !isNewVideo(v) && performance.now() - start.at < 5000; // ещё идёт прежняя серия
+      function stopStart(why) {
+        if (!start) return;
+        ctx.log("skip-start", { why, tries: start.tries, ms: Math.round(performance.now() - start.at) });
+        start = null;
+      }
+      function tryStart() {
+        if (!start) return;
+        const now = performance.now(), v = ctx.video();
+        if (now - start.at > START_WAIT) return stopStart("timeout");
+        if (!isNewVideo(v)) return;
+        if (!v.paused) {
+          start.ran = true;
+          if (v.readyState >= 3) stopStart("playing");
+          return;
+        }
+        if (now < start.next) return;
+        start.next = now + START_EVERY;
+        start.tries++;
+        ctx.playerApi("play");
+        if (start.tries > 2 && v.readyState >= 1) v.play().catch(() => {}); // плеер не откликается — напрямую
+      }
+      ctx.interval(tryStart, 200);
+      // человек нажал что-то, когда новая серия уже пошла (например, паузу) — больше не вмешиваемся
+      for (const ev of ["pointerdown", "keydown"]) ctx.listen(window, ev, () => start && start.ran && stopStart("user"), true);
 
       function doSkip(v, s, toNext, auto) {
         autoDone.add(s.id);
@@ -296,6 +332,7 @@
         lastTick = now;
         const v = ctx.video();
         drawMarks(v);
+        if (startOld(v)) return hide(); // переключаемся: второе нажатие перескочило бы через серию
         const a = active(v);
         if (!a) { cd = null; cancelled.clear(); return hide(); } // ушли с титров — «Отмена» больше не действует
         // открыто меню шестерёнки (оно в том же углу) — кнопку прячем, отсчёт ждёт
@@ -340,7 +377,8 @@
           doSkip(v, a, atEnd && !!D.nextEpisodeEl(), false);
           return a.t;
         },
-        next: () => goNext("key"),
+        next: () => !startOld(ctx.video()) && goNext("key"),
+        stopStart: () => stopStart("sleep"),
         hasNext: () => !!D.nextEpisodeEl(),
         refresh: () => { reqKey = ""; refresh(); },
       });

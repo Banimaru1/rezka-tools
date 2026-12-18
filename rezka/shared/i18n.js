@@ -413,6 +413,23 @@
     "озвучка #{id}": "dub #{id}",
     "Пока нет — все озвучки без сдвига.": "None yet — no dub has an offset.",
 
+    // ---------- версия 1.4.1 ----------
+    "Проверить обновление": "Check for updates",
+    "Проверяю…": "Checking…",
+    "Не удалось проверить": "Couldn't check",
+    "Нужен перезапуск": "Restart needed",
+    "Перезапустить": "Restart",
+    "Перезапустите расширение": "Restart the extension",
+    "Файлы уже обновлены, но браузер ещё держит прежнюю версию. После перезапуска эта страница закроется, а вкладки с rezka нужно обновить.": "The files are already updated, but the browser is still running the previous version. This page will close after the restart, and you'll need to refresh your rezka tabs.",
+    "Последняя версия — {v}": "Up to date — {v}",
+    "Есть версия {v}": "Version {v} is out",
+    "Кнопки пропуска выше": "Skip buttons sit higher",
+    "Больше не закрывают кнопки плеера.": "They no longer cover the player's own buttons.",
+    "Кнопка «Проверить обновление»": "“Check for updates” button",
+    "В журнале и настройках, рядом с RU / EN.": "On the log and settings page, next to RU / EN.",
+    "Следующая серия запускается сама": "The next episode starts by itself",
+    "Раньше после переключения приходилось нажимать пробел.": "You used to have to press Space after the switch.",
+
     // ---------- версия 1.4: прогресс, картинка, отправка отметок, обновления, приветствие ----------
     // каталог модулей
     "Прогресс на кнопках серий": "Progress on episode buttons",
