@@ -2,6 +2,16 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.4.0
+
+- **Progress on episode buttons.** A bar shows how much you've watched, a check mark means finished; hover to see where
+  you stopped and how much is left. Season buttons show how many of their episodes you've finished.
+- **Brightness and contrast.** Player gear menu → "Picture": step-by-step controls and a "For dark scenes" preset.
+- **Share your marks.** Send your own marks to the open IntroDB and SkipDB databases so others can skip the intro too.
+  Only when you press the button; SkipDB can be connected without an account.
+- **Welcome tutorial.** A short 4-step tutorial the first time you open the extension popup.
+- **New version notices.** A card on the page and in the popup with the key changes.
+
 ## 1.3.0
 
 - **English interface.** The whole extension (player buttons, gear menu, toasts, popup, log and settings) is

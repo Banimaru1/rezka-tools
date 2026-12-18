@@ -116,3 +116,56 @@ nav button {
 nav button:hover { background: var(--accent-2); }
 .meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; font-size: 11px; color: var(--faint); }
 .meta a { color: var(--muted); }
+.meta .link { padding: 0; font-size: 11px; color: var(--muted); }
+.meta .link:hover { color: var(--accent); text-decoration: underline; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- отправка своих отметок ---------- */
+.act { flex: none; height: 30px; padding: 0 14px; border-radius: 9px; background: var(--card-2); font-size: 12px; transition: background .15s; }
+.act:hover, .act.p, #share-go { background: var(--accent-2); color: #fff; }
+.act.p:hover, #share-go:hover { background: #0a8dc0; }
+.act:disabled { opacity: .5; cursor: default; }
+.hint.wide { white-space: normal; max-width: none; }
+#share-acc { margin-top: 10px; }
+
+/* ---------- новая версия / что нового ---------- */
+.notice { border: 1px solid rgba(26, 155, 215, .35); }
+.n-t { font-weight: 600; margin-bottom: 8px; }
+.notice ul { margin: 0 0 10px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.notice li { position: relative; padding-left: 14px; }
+.notice li::before { content: ""; position: absolute; left: 1px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.notice li b { display: block; font-weight: 600; font-size: 12px; }
+.notice li span, .n-how { color: var(--muted); font-size: 11px; }
+.n-how { margin: 0 0 10px; }
+.n-btns { display: flex; gap: 6px; }
+
+/* ---------- приветствие ---------- */
+#welcome { padding: 2px 16px 16px; display: flex; flex-direction: column; min-height: 440px; }
+.w-body { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+#welcome h1 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+#welcome p { margin: 0; color: var(--muted); }
+#welcome .w-note { font-size: 11px; }
+.w-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 8px; }
+.w-logo { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 6px; }
+.w-line { display: flex; gap: 12px; align-items: flex-start; }
+.w-line b { display: block; font-weight: 600; }
+.w-line span { color: var(--muted); font-size: 12px; }
+.w-line .w-i { flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--card); color: var(--accent); display: grid; place-items: center; }
+.w-i svg { width: 18px; height: 18px; }
+#welcome kbd { font: 600 10px/1 inherit; font-family: inherit; color: var(--text); background: var(--card-2); border-radius: 4px; padding: 2px 5px; }
+.w-mock { position: relative; height: 118px; border-radius: var(--r); background: linear-gradient(160deg, #24302e, #0d1212); overflow: hidden; }
+.w-skip { position: absolute; right: 12px; bottom: 30px; padding: 7px 10px; border-radius: 4px; background: rgba(16, 25, 24, .92); color: #fff; font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+#welcome .w-skip kbd { margin-left: 4px; background: var(--accent-2); color: #fff; }
+.w-bar { position: absolute; left: 12px; right: 12px; bottom: 14px; height: 5px; border-radius: 3px; background: #4a5553; overflow: hidden; }
+.w-bar i { position: absolute; top: 0; bottom: 0; }
+.w-done { width: 56px; height: 56px; border-radius: 50%; background: rgba(26, 155, 215, .16); color: var(--accent); display: grid; place-items: center; margin-bottom: 6px; }
+.w-done svg { width: 30px; height: 30px; }
+.w-foot { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+.w-dots { display: flex; justify-content: center; gap: 6px; }
+.w-dots i { width: 6px; height: 6px; border-radius: 3px; background: #2a3534; transition: width .2s; }
+.w-dots i.on { width: 18px; background: var(--accent); }
+.w-btns { display: flex; gap: 8px; }
+.w-btns button { height: 36px; padding: 0 14px; border-radius: 10px; background: var(--card); color: var(--muted); }
+.w-btns button:hover { color: var(--text); }
+.w-btns .w-next { flex: 1; background: var(--accent-2); color: #fff; font-weight: 600; }
+.w-btns .w-next:hover { background: #0a8dc0; color: #fff; }

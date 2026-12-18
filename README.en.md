@@ -29,9 +29,11 @@
   moves on to the next season.
 - 🌙 **Sleep timer** right in the player's gear menu: 15 min to 1.5 hours, "until the end of the episode" or
   "2–3 more episodes". The sound fades out and the video pauses.
-- 🔊 **Volume leveling**: quiet dialogue gets louder and explosions get quieter.
+- 📺 **Progress on episode buttons**: a bar shows how much you've watched, a check mark means finished.
+- 🔊 **Volume leveling**: quiet dialogue gets louder and explosions get quieter. 🔆 **Brightness and contrast** for dark scenes.
 - ✏️ **Your own marks** for episodes the databases don't cover. If an episode has no marks, the intro from a
   neighbouring episode is used (shown as "≈").
+  You can send your marks to the shared databases to help others.
 - 🚀 **Faster loading.** Upcoming video chunks are downloaded ahead of time, several at once, so playback
   stalls less often.
 - 🛟 **CDN failure recovery.** When the video server stumbles, the player no longer gets stuck in slow mode for
@@ -66,7 +68,7 @@ Reload for the extension in `chrome://extensions`. Your settings and marks are k
 
 - Colored marks on the seek bar: <kbd>🟣 recap</kbd> <kbd>🟡 intro</kbd> <kbd>🟠 credits</kbd> <kbd>🟢 preview</kbd>.
 - A site-styled "Skip intro" button, and a countdown to the next episode on the credits.
-- In the gear menu, next to Quality and Speed: Sleep timer, Volume leveling and My marks.
+- In the gear menu, next to Quality and Speed: Sleep timer, Volume leveling, Picture and My marks.
 
 ### Log
 
@@ -110,13 +112,18 @@ either database. It only requests the marks for the current episode and caches t
 **Are the marks off?** Dubbing studios often add their own intro at the start of an episode. Set an offset once
 per dub in the popup, and it applies to every episode with that dub.
 
-**No marks for an episode?** Add them on [IntroDB](https://introdb.app) or [SkipDB](https://skipdb.tv), so
-everyone benefits, or mark them just for yourself: gear menu → My marks.
+**No marks for an episode?** Add them yourself: gear menu → My marks. "Send to the databases" in the same menu
+publishes them to IntroDB and SkipDB so others can skip the intro too. Connect a database in the extension popup
+("Help others"): IntroDB needs a free account and a key, SkipDB works without an account.
 
 ## Privacy
 
-- The extension **sends nothing** to its own or anyone else's servers, apart from timestamp requests to IntroDB
-  and SkipDB (IMDb ID, season, episode, episode length).
+- The extension has no server of its own and collects no statistics. By itself it only contacts IntroDB and SkipDB
+  for timestamps (IMDb ID, season, episode, episode length), GitHub every 12 hours to check for a new version (you
+  can turn the Updates module off), and rezka with its CDN; the log also measures ping through gstatic.com.
+- Your marks go to IntroDB and SkipDB **only when you press "Send"**: IMDb ID, season, episode, segment times and
+  video length. These databases are open, so what you send becomes public. Database keys stay on your computer
+  and are never synced.
 - The log stays **on your computer only** (IndexedDB) for 14 days and contains no link tokens.
 - With sync on, your settings, dub offsets, own marks and per-series speed are stored in your Chrome account
   (`chrome.storage.sync`). You can turn the Sync module off.

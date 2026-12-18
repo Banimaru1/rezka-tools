@@ -10,12 +10,14 @@ For an overview and installation steps, see the [README](../README.en.md). This 
 rezka/
   shared/registry.js     module catalog + default settings (shared by every part of the extension)
   shared/i18n.js         UI language: T("Russian string", {vars}) and the EN dictionary (keyed by the Russian string)
+  shared/news.js         "what's new" for the current version (card after an update); extend it with every release
   shared/db.js           log IndexedDB (the background writes, the UI pages read)
   content/kernel.js      core on the rezka page: modules, event bus, log, <video> tracking, player API
   content/playerdom.js   RZ_DOM: finds the player frame, seek bar, gear menu, toasts (OSD), next episode
   content/modules/*.js   page modules (skip: skipping and timeline marks; player: menu, sleep timer,
                          hotkeys, audio; netlog: log; hud: indicator; prefetch: preloading;
-                         rescue: CDN failure recovery)
+                         rescue: CDN failure recovery; progress: progress on episode buttons;
+                         updates: new version card)
   page/hook.js           runs in the page world: wraps the player's XHR/fetch, tab memory, window.__rzPage API
   page/prefetch.js       parallel segment prefetch engine (page world)
   page/rescue.js         retries the playlist request and switches mp4 back to HLS (page world)
@@ -23,9 +25,12 @@ rezka/
   bg/sw.js               service worker: loads the background modules
   bg/core.js             background core: {rz:"type"} messages, DB writes, injects hook.js
   bg/modules/*.js        background modules (skip: IntroDB/SkipDB, own marks, neighbour-episode guess, badge;
+                         share: sends own marks to the databases; updates: checks GitHub releases;
                          sync: copies SYNC_KEYS to chrome.storage.sync; netlog: pings and chrome.webRequest)
   ui/log.html|js|css     the "Log" / "Modules" / "PC network" page
   ui/popup.html|js|css   popup: episode timestamps, dub offset, skip settings
+  ui/welcome.js          welcome tutorial (4 steps) in the popup
+  ui/accounts.js|css     connecting IntroDB and SkipDB (popup, tutorial, "Modules")
 _locales/                extension name and description (ru, en)
 tools/netwatch.ps1|cmd   logs your PC's connection (router, 1.1.1.1, 8.8.8.8, CDN, Wi-Fi) to CSV
 ```
@@ -101,6 +106,11 @@ RZ.define({
 | `rz_offsets`, `rz_dub_names` | local + sync | dub offset (ms) and dub name, by dub id |
 | `rz_marks` | local + sync | own marks: `"imdb|season|dub" → {t, eps:{episode:{intro,recap,outro}}}` |
 | `rz_series` | local + sync | series speed: `page id → {speed, t}` |
+| `rz_watch` | local | episode progress: `page id → {t, e:{"season-episode": [second, length, time, finished]}}` |
+| `rz_picture` | local | brightness and contrast `{b, c}`, % |
+| `rz_accounts` | local | IntroDB and SkipDB keys; **never add this to `SYNC_KEYS`** |
+| `rz_sent` | local | which marks were already sent, and where |
+| `rz_update`, `rz_news`, `rz_onboard` | local | latest release, "what's new" state, tutorial step |
 | `rz_skip_tab_<id>` | session | what was found for the episode in a tab (for the popup) |
 
 Sync rules: for settings and offsets the last write wins; marks and speed are merged per entry (`t`). Each key

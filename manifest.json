@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "__MSG_extDesc__",
   "default_locale": "ru",
   "homepage_url": "https://github.com/Banimaru1/rezka-tools",
@@ -19,6 +19,7 @@
       "js": [
         "rezka/shared/registry.js",
         "rezka/shared/i18n.js",
+        "rezka/shared/news.js",
         "rezka/content/kernel.js",
         "rezka/content/playerdom.js",
         "rezka/content/modules/netlog.js",
@@ -26,7 +27,9 @@
         "rezka/content/modules/prefetch.js",
         "rezka/content/modules/skip.js",
         "rezka/content/modules/player.js",
-        "rezka/content/modules/rescue.js"
+        "rezka/content/modules/rescue.js",
+        "rezka/content/modules/progress.js",
+        "rezka/content/modules/updates.js"
       ],
       "all_frames": false,
       "run_at": "document_start"

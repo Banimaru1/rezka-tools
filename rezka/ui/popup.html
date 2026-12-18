@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>Rezka Tools</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="accounts.css">
 </head>
 <body>
   <header class="top">
@@ -15,7 +16,11 @@
     <span id="pill" class="pill"><i></i><span>…</span></span>
   </header>
 
-  <main>
+  <div id="welcome" hidden></div>
+
+  <main id="main">
+    <section class="card notice" id="notice" hidden></section>
+
     <section class="card" id="ep">
       <div id="ep-empty" class="empty" hidden></div>
       <div id="ep-full" hidden>
@@ -28,6 +33,17 @@
           <a id="imdb" data-url hidden></a>
         </div>
       </div>
+    </section>
+
+    <section class="card" id="share" hidden>
+      <div class="inline">
+        <div class="inline-text">
+          <div class="lbl" id="share-t"></div>
+          <div class="hint wide" id="share-s"></div>
+        </div>
+        <button id="share-go" class="act"></button>
+      </div>
+      <div id="share-acc" hidden></div>
     </section>
 
     <section class="card inline" id="offset" hidden>
@@ -53,7 +69,7 @@
     </section>
   </main>
 
-  <footer>
+  <footer id="foot">
     <nav>
       <button data-open="log">Журнал</button>
       <button data-open="modules">Модули</button>
@@ -63,11 +79,18 @@
       <span id="last"></span>
       <span>Таймкоды: <a href="https://introdb.app" data-url>IntroDB</a> · <a href="https://skipdb.tv" data-url>SkipDB</a></span>
     </div>
+    <div class="meta">
+      <button id="help" class="link">Помочь другим — подключить базы</button>
+      <button id="tour" class="link">Обучение</button>
+    </div>
   </footer>
 
   <script src="/rezka/shared/registry.js"></script>
   <script src="/rezka/shared/i18n.js"></script>
+  <script src="/rezka/shared/news.js"></script>
   <script src="/rezka/shared/db.js"></script>
+  <script src="accounts.js"></script>
+  <script src="welcome.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

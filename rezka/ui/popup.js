@@ -43,6 +43,7 @@
   }
 
   function renderEpisode() {
+    renderShare();
     const isRezka = !!(tab && tab.url) && (() => { try { return S.isRezkaHost(new URL(tab.url).hostname); } catch { return false; } })();
     $("#offset").hidden = true;
     if (!isRezka) {
@@ -126,6 +127,92 @@
     }
   }
 
+  // ---------- свои отметки: отправка в базы ----------
+  let shareOpen = false, shareNote = "";
+  const shareQ = () => ({ imdb: status.imdb, season: status.season, episode: status.episode, dub: status.dub, duration: status.duration });
+  const ask = (rz, o) => chrome.runtime.sendMessage(Object.assign({ rz }, o)).then((r) => (r && r.ok ? r.r : null), () => null);
+
+  async function renderShare() {
+    const box = $("#share"), mine = Object.values((status && status.segs) || {}).some((s) => s.own && !s.guess);
+    const st = status && status.imdb && mine ? await ask("share-state", { q: shareQ() }) : null;
+    const has = !!(st && st.on && st.marks);
+    box.hidden = !has && !shareOpen;
+    if (box.hidden) return;
+    const go = $("#share-go");
+    const connected = st ? st.bases.length : Object.keys(await RZ_ACCOUNTS.load()).length;
+    if (has) {
+      $("#share-t").textContent = T("Свои отметки: {n}", { n: st.marks });
+      $("#share-s").textContent = shareNote || (!connected ? T("Отправьте их в базу — поможете другим") : st.fresh ? T("Ещё не отправлены в базы") : T("Отправлены в базы — спасибо!"));
+      go.hidden = connected && !st.fresh;
+      go.textContent = connected ? T("Отправить") : shareOpen ? T("Скрыть") : T("Подключить");
+    } else {
+      $("#share-t").textContent = T("Помочь другим");
+      $("#share-s").textContent = T("Отправляйте свои отметки в открытые базы");
+      go.hidden = false;
+      go.textContent = T("Скрыть");
+    }
+    go.onclick = async () => {
+      if (!has || !connected) {
+        shareOpen = !shareOpen;
+        return renderShare();
+      }
+      go.disabled = true;
+      shareNote = T("Отправляю…");
+      $("#share-s").textContent = shareNote;
+      shareNote = S.shareSummary(await ask("share-send", { q: shareQ() }), T);
+      go.disabled = false;
+      renderShare();
+    };
+    const acc = $("#share-acc");
+    acc.hidden = !shareOpen;
+    if (shareOpen && !acc.firstChild) RZ_ACCOUNTS.mount(acc);
+  }
+  $("#help").addEventListener("click", async () => {
+    shareOpen = true;
+    await renderShare();
+    $("#share").scrollIntoView({ block: "center" });
+  });
+
+  // ---------- приветствие ----------
+  function welcome(on, step) {
+    $("#welcome").hidden = !on;
+    for (const id of ["#main", "#foot", "#pill"]) $(id).hidden = on;
+    if (on) RZ_WELCOME.open($("#welcome"), step, () => welcome(false));
+    else { renderEpisode(); renderNotice(); window.scrollTo(0, 0); }
+  }
+  $("#tour").addEventListener("click", () => welcome(true, 0));
+
+  // ---------- новая версия / что нового ----------
+  async function renderNotice() {
+    const box = $("#notice"), r = await ask("update-state");
+    const u = r && r.update, news = r && r.news;
+    box.hidden = !u && !news;
+    if (box.hidden) return;
+    const items = news ? (globalThis.RZ_NEWS[news] || []).map((n) => ({ t: T(n.t), d: n.d && T(n.d) })) : (u.notes[I18N.lang()] || []).slice(0, 4);
+    const ul = el("ul");
+    for (const n of items) {
+      const li = el("li");
+      li.append(el("b", null, n.t));
+      if (n.d) li.append(el("span", null, n.d));
+      ul.append(li);
+    }
+    const row = el("div", "n-btns");
+    const add = (text, cls, act) => { const b = el("button", "act " + cls, text); b.addEventListener("click", act); row.append(b); };
+    const link = (url) => () => chrome.tabs.create({ url });
+    if (news) add(T("Понятно"), "p", async () => { await ask("news-seen"); renderNotice(); });
+    else {
+      add(T("Скачать"), "p", link(u.zip || u.url));
+      add(T("Подробнее"), "", link(u.url));
+    }
+    box.replaceChildren(el("div", "n-t", news ? T("Обновлено до {v} — что нового", { v: news }) : T("Вышла новая версия — {v}", { v: u.v })), ul);
+    if (!news) {
+      const how = el("p", "n-how", T("Распакуйте архив в папку расширения поверх старых файлов и нажмите «Обновить» на странице расширений. Настройки сохранятся."));
+      add(T("Расширения"), "", link("chrome://extensions"));
+      box.append(how);
+    }
+    box.append(row);
+  }
+
   function renderSettings() {
     const all = S.resolveSettings(raw);
     for (const cb of document.querySelectorAll("input[data-k]")) cb.checked = !!(all[cb.dataset.m || "skip"] || {})[cb.dataset.k];
@@ -174,6 +261,7 @@
       if (I18N.pick(raw.lang) !== I18N.lang()) return location.reload(); // сменили язык интерфейса
       renderSettings();
     }
+    if (area === "local" && (ch[S.KEYS.accounts] || ch[S.KEYS.sent])) { if (ch[S.KEYS.accounts]) shareNote = ""; renderShare(); }
     if (area === "session" && tab && ch["rz_skip_tab_" + tab.id]) { status = ch["rz_skip_tab_" + tab.id].newValue || null; renderEpisode(); }
   });
 
@@ -186,8 +274,11 @@
     offsets = loc[OFF_KEY] || {};
     raw = loc[S.SETTINGS_KEY] || {};
     if (tab) status = (await chrome.storage.session.get(["rz_skip_tab_" + tab.id]))["rz_skip_tab_" + tab.id] || null;
-    renderEpisode();
+    const ob = (await chrome.storage.local.get([S.KEYS.onboard]))[S.KEYS.onboard];
     renderSettings();
+    if (!ob || !ob.done) welcome(true, ob && ob.step);
+    else { renderEpisode(); renderNotice(); }
+    document.body.classList.add("ready");
     if (globalThis.RZDB) {
       RZDB.listSessions().then((list) => {
         const s = list.filter((x) => x.hasVideo).sort((a, b) => b.last - a.last)[0];

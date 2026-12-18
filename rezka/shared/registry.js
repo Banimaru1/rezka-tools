@@ -29,8 +29,8 @@
       id: "player",
       name: "Плеер: меню, таймер сна, клавиши",
       description:
-        "Добавляет в меню шестерёнки плеера «Таймер сна», «Ровную громкость» (тихие диалоги громче, взрывы тише) " +
-        "и «Мои отметки» для серий без таймкодов. Клавиши: S — пропустить, N — следующая серия, " +
+        "Добавляет в меню шестерёнки плеера «Таймер сна», «Ровную громкость» (тихие диалоги громче, взрывы тише), " +
+        "«Картинку» (яркость и контраст) и «Мои отметки» для серий без таймкодов. Клавиши: S — пропустить, N — следующая серия, " +
         "Shift+← / Shift+→ — прыжок, [ и ] — скорость. Скорость запоминается для каждого сериала.",
       defaultEnabled: true,
       settings: {
@@ -40,6 +40,27 @@
         rememberSpeed: { label: "Запоминать скорость для каждого сериала", type: "bool", default: true },
         normalize: { label: "Ровная громкость (меняется и в меню плеера)", type: "bool", default: false },
       },
+    },
+    {
+      id: "progress",
+      name: "Прогресс на кнопках серий",
+      description:
+        "На кнопках «Серия N» — полоска, сколько просмотрено, и галочка у досмотренных. Наведите курсор — " +
+        "увидите, где остановились и сколько осталось. Что смотрели раньше, берётся из памяти плеера.",
+      defaultEnabled: true,
+      settings: {
+        seasons: { label: "Показывать и на кнопках сезонов", type: "bool", default: true },
+      },
+    },
+    {
+      id: "share",
+      name: "Свои отметки — всем",
+      description:
+        "Отправляет ваши отметки в открытые базы IntroDB и SkipDB, чтобы заставку могли пропустить и другие. " +
+        "Только по кнопке «Отправить в базы» и только после подключения базы ниже. " +
+        "Уходят IMDb ID, сезон, серия, время отрезка и длина видео — больше ничего.",
+      defaultEnabled: true,
+      settings: {},
     },
     {
       id: "sync",
@@ -99,6 +120,17 @@
         restore: { label: "Возвращать загрузку кусками, если плеер ушёл на mp4", type: "bool", default: true },
       },
     },
+    {
+      id: "updates",
+      name: "Обновления",
+      description:
+        "Раз в 12 часов проверяет на GitHub, не вышла ли новая версия, и показывает, что в ней нового: " +
+        "расширение, установленное из архива, Chrome сам не обновляет.",
+      defaultEnabled: true,
+      settings: {
+        page: { label: "Показывать карточку на странице rezka (иначе — только в окне расширения)", type: "bool", default: true },
+      },
+    },
   ];
 
   const SETTINGS_KEY = "rz_settings";
@@ -132,6 +164,13 @@
     dubNames: "rz_dub_names", // { "<translator_id>": "Дубляж" }
     marks: "rz_marks", // свои отметки: { "<imdb>|<season>|<dub>": { t, eps: { "<ep>": { intro:{start,end}, recap, outro } } } }
     series: "rz_series", // { "<id сериала rezka>": { speed, t } }
+    watch: "rz_watch", // прогресс серий: { "<id сериала rezka>": { t, e: { "<сезон>-<серия>": [секунда, длина, время, досмотрена] } } }
+    picture: "rz_picture", // { b, c } — яркость и контраст, %; не синхронизируется: у каждого монитора своё
+    accounts: "rz_accounts", // { introdb: {key, t}, skipdb: {key, anon, t} } — ключи баз; не синхронизируются
+    sent: "rz_sent", // что уже отправлено в базы: { "<ключ отметок>|<серия>": { "<отрезок>": { "<база>": {ok, s, e, state, t} } } }
+    onboard: "rz_onboard", // { done, step } — приветствие
+    update: "rz_update", // последний релиз на GitHub (bg/modules/updates.js)
+    news: "rz_news", // { show: "1.4.0" } — показать «что нового» после обновления
   };
   // Что уходит в chrome.storage.sync (модуль sync).
   const SYNC_KEYS = [SETTINGS_KEY, KEYS.offsets, KEYS.dubNames, KEYS.marks, KEYS.series];
@@ -139,5 +178,16 @@
   // Ключ своих отметок: сериал + сезон + озвучка (у разных озвучек разная длина вступлений).
   const marksKey = (imdb, season, dub) => [imdb, season == null ? "m" : season, dub || "single"].join("|");
 
-  g.RZ_SHARED = { MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.3" };
+  // Итог отправки отметок одной строкой (подсказка в плеере и всплывающее окно). r — ответ фона "share-send".
+  function shareSummary(r, T) {
+    const items = (r && r.items) || [];
+    if (!r || !items.length) return T("Не получилось отправить — попробуйте ещё раз");
+    const ok = [...new Set(items.filter((x) => x.ok).map((x) => x.base))];
+    const bad = items.filter((x) => !x.ok);
+    const why = bad.length ? bad[0].base + ": " + T(bad[0].state === "rejected" ? "отметка не принята" : bad[0].error || "ошибка") : "";
+    if (!ok.length) return T("Не отправлено. {why}", { why });
+    return T("Отправлено в {bases} — спасибо!", { bases: ok.join(T(" и ")) }) + (why ? " " + why : "");
+  }
+
+  g.RZ_SHARED = { shareSummary, MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.4" };
 })(globalThis);

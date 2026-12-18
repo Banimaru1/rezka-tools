@@ -7,6 +7,7 @@
 //   • Ровная громкость: WebAudio-компрессор (тихие диалоги громче, взрывы тише). Видео у rezka идёт через
 //     MediaSource (blob:), поэтому звук доступен WebAudio. Граф создаётся только после действия пользователя
 //     на странице — иначе AudioContext стоит на паузе и видео молчит.
+//   • Картинка: яркость и контраст — CSS-фильтр на <video>, общий для всех сериалов на этом компьютере.
 //   • Горячие клавиши (по физическим клавишам, работают и в русской раскладке).
 //   • Скорость для каждого сериала (громкость и качество Playerjs запоминает сам, глобально).
 // Состояние таймера и аудиографы живут на уровне файла: модуль перезапускается при смене настроек, а они — нет.
@@ -268,11 +269,27 @@
         const all = (await chrome.storage.local.get([S.KEYS.marks]))[S.KEYS.marks] || {};
         return { all, key, ep, entry: all[key] || { t: 0, eps: {} } };
       }
-      let marksCache = null; // для подписей в меню (синхронно)
+      let marksCache = null, shareState = null; // для подписей в меню (синхронно)
+      function shareQ() {
+        const sk = ctx.shared.skip, p = sk && sk.page(), v = ctx.video();
+        if (!p || !p.imdb) return null;
+        return { imdb: p.imdb, season: p.season, episode: p.episode, dub: p.dub, duration: v && isFinite(v.duration) ? v.duration : 0 };
+      }
       async function loadMarks() {
         const m = await marksEntry();
         marksCache = m ? m.entry.eps[m.ep] || {} : null;
+        const q = marksCache && Object.keys(marksCache).length ? shareQ() : null;
+        shareState = q ? await ctx.bg("share-state", { q }) : null;
         return marksCache;
+      }
+      // Отправить отметки этой серии в IntroDB / SkipDB (ключи подключаются в окне расширения).
+      async function shareMarks() {
+        if (!shareState || !shareState.bases.length) return osd(T("Подключите базу: значок расширения → «Помочь другим»"), 4000);
+        if (!shareState.fresh) return osd(T("Эти отметки уже отправлены — спасибо!"), 2500);
+        osd(T("Отправляю…"), 12000);
+        const r = await ctx.bg("share-send", { q: shareQ() });
+        osd(globalThis.RZ_SHARED.shareSummary(r, T), 5000);
+        ctx.log("share", { items: r && r.items });
       }
       async function setMark(type, edge) {
         const v = ctx.video();
@@ -287,14 +304,18 @@
           if (edge === "start") {
             e.intro = { start: t, end: cur.end > t ? cur.end : undefined };
           } else {
-            let start = cur.start;
+            let start = cur.start, src = cur.startSrc;
             if (start == null) {
               // начало не отмечено — берём начало заставки из баз, если оно раньше
               const sk = ctx.shared.skip, db = sk && sk.segs() && sk.segs().intro;
-              if (db && !db.own && db.start + sk.offset(db) < t) start = db.start + sk.offset(db);
+              if (db && !db.own && db.start + sk.offset(db) < t) {
+                start = db.start + sk.offset(db);
+                src = db.src; // начало не своё — в другую базу его не отправляем (rezka/bg/modules/share.js)
+              }
             }
             if (start == null || t - start < 3000) return osd(T("Сначала отметьте начало заставки"));
             e.intro = { start, end: t };
+            if (src) e.intro.startSrc = src;
           }
         } else if (type === "clear") {
           delete m.entry.eps[m.ep];
@@ -309,6 +330,36 @@
         osd(type === "clear" ? txt : T("{what}: {t} — сохранено", { what: txt, t: D.fmtTime(t / 1000) }));
         ctx.log("mark", { type, edge, t });
       }
+
+      // ================= картинка: яркость и контраст =================
+      const PIC = { b: 100, c: 100 }, DARK = { b: 130, c: 105 };
+      let pic = Object.assign({}, PIC);
+      const picIs = (p) => pic.b === p.b && pic.c === p.c;
+      function applyPic(v) {
+        if (!v) return;
+        const f = st.menu && !picIs(PIC) ? `brightness(${pic.b / 100}) contrast(${pic.c / 100})` : "";
+        if (v.style.filter !== f) v.style.filter = f;
+      }
+      function readPic(o) {
+        const n = (x, d) => (x >= 50 && x <= 200 ? Math.round(x) : d);
+        pic = { b: n(o && o.b, 100), c: n(o && o.c, 100) };
+        applyPic(ctx.video());
+      }
+      const setPic = (o) => {
+        readPic(Object.assign({}, pic, o));
+        return chrome.storage.local.set({ [S.KEYS.picture]: pic });
+      };
+      chrome.storage.local.get([S.KEYS.picture]).then((o) => readPic(o[S.KEYS.picture]), () => {});
+      const onPic = (ch, area) => {
+        if (area !== "local" || !ch[S.KEYS.picture]) return;
+        readPic(ch[S.KEYS.picture].newValue); // поменяли в другой вкладке
+      };
+      chrome.storage.onChanged.addListener(onPic);
+      ctx.onVideo((v) => {
+        applyPic(v);
+        return () => (v.style.filter = "");
+      });
+      ctx.cleanup(() => { try { chrome.storage.onChanged.removeListener(onPic); } catch {} });
 
       // ================= горячие клавиши =================
       function onKey(e) {
@@ -399,9 +450,50 @@
         val.replaceChildren(...parts);
       }
 
+      // Строка «Яркость  − 110% +»: меняется на месте, меню не закрывается.
+      function stepRow(o) {
+        const r = makeRow(o.label, "", "none", () => {}, "rzSub");
+        r.style.cursor = "default";
+        const val = r.children[3], num = document.createElement("span");
+        const b = (text, d, name) => {
+          const x = document.createElement("span");
+          x.textContent = text;
+          x.dataset.rzStep = d;
+          x.setAttribute("role", "button");
+          x.setAttribute("aria-label", o.label + " " + name);
+          Object.assign(x.style, {
+            display: "inline-block", width: "22px", height: "22px", margin: "-3px 0", lineHeight: "21px", textAlign: "center", fontSize: "15px",
+            color: "#fff", background: "rgba(255, 255, 255, .12)", borderRadius: "3px", cursor: "pointer", userSelect: "none",
+          });
+          x.addEventListener("mouseenter", () => (x.style.background = D.ACCENT));
+          x.addEventListener("mouseleave", () => (x.style.background = "rgba(255, 255, 255, .12)"));
+          x.addEventListener("click", () => {
+            o.by(d);
+            num.textContent = o.step();
+            refreshSel();
+          });
+          return x;
+        };
+        num.textContent = o.step();
+        Object.assign(num.style, { display: "inline-block", width: "44px", textAlign: "center" });
+        val.dataset.rzSig = "step";
+        val.style.pointerEvents = "auto";
+        val.replaceChildren(b("−", -1, "−"), num, b("+", 1, "+"));
+        return r;
+      }
+      // после шага обновить точку у выбранной заготовки, не перестраивая подменю
+      function refreshSel() {
+        if (!sub) return;
+        sub.build().forEach((o, i) => {
+          const r = sub.rows[i + 1];
+          if (r && !o.step) setRow(r, o.label, o.sel ? "" : o.value || "", o.sel ? "dot" : "none", !!o.sel);
+        });
+      }
+
       const MAIN = [
         { id: "sleep", label: T("Таймер сна"), value: () => sleepLabel(), open: () => openSub(T("Таймер сна"), sleepOptions) },
         { id: "norm", label: T("Ровная громкость"), value: () => (st.normalize ? T("Вкл") : T("Выкл")), open: () => openSub(T("Ровная громкость"), normOptions) },
+        { id: "pic", label: T("Картинка"), value: () => picLabel(), open: () => openSub(T("Картинка"), picOptions, true) },
         {
           id: "marks", label: T("Мои отметки"),
           value: () => (marksCache && Object.keys(marksCache).length ? T("есть") : ""),
@@ -425,6 +517,15 @@
           { label: T("Включена"), sel: !!st.normalize, act: () => setNormalize(true) },
         ];
       }
+      const picLabel = () => (picIs(PIC) ? T("Обычная") : picIs(DARK) ? T("Тёмные сцены") : T("Своя"));
+      function picOptions() {
+        return [
+          { label: T("Яркость"), step: () => pic.b + "%", by: (d) => setPic({ b: Math.max(50, Math.min(200, pic.b + d * 5)) }) },
+          { label: T("Контраст"), step: () => pic.c + "%", by: (d) => setPic({ c: Math.max(50, Math.min(200, pic.c + d * 5)) }) },
+          { label: T("Для тёмных сцен"), sel: picIs(DARK), act: () => setPic(DARK) },
+          { label: T("Обычная"), sel: picIs(PIC), act: () => setPic(PIC) },
+        ];
+      }
       function marksOptions() {
         const m = marksCache || {};
         const f = (ms) => (ms == null ? "—" : D.fmtTime(ms / 1000));
@@ -434,6 +535,10 @@
           { label: T("Пересказ кончился — сейчас"), value: f(m.recap && m.recap.end), act: () => setMark("recap") },
           { label: T("Титры начались — сейчас"), value: f(m.outro && m.outro.start), act: () => setMark("outro") },
         ];
+        if (shareState && shareState.on && shareState.marks) {
+          const val = !shareState.bases.length ? T("нужен аккаунт") : shareState.fresh ? "" : T("отправлено");
+          o.push({ label: T("Отправить в базы — помочь другим"), value: val, act: shareMarks });
+        }
         if (Object.keys(m).length) o.push({ label: T("Стереть отметки этой серии"), value: "", act: () => setMark("clear") });
         return o;
       }
@@ -459,6 +564,7 @@
         const lab = head.children[2];
         if (lab) lab.style.fontSize = "14px";
         const opts = sub.build().map((o) => {
+          if (o.step) return stepRow(o);
           const r = makeRow(o.label, "", "none", async () => {
             await o.act();
             if (sub && sub.stay) {

@@ -766,6 +766,7 @@
             : `<span class="muted">${T("Пока нет — все озвучки без сдвига.")}</span>`) +
           `</div>`;
       }
+      if (m.id === "share") extra = `<div class="sub" data-accounts></div>`;
       el.innerHTML =
         `<label class="mod-head sw"><div><div class="mod-name">${esc(T(m.name))}</div><div class="desc">${esc(T(m.description))}</div></div>` +
         `<input type="checkbox" data-k="enabled" ${v.enabled ? "checked" : ""}><i></i></label>` +
@@ -796,6 +797,8 @@
         await chrome.storage.local.set({ [S.SETTINGS_KEY]: cur });
       });
       box.append(el);
+      const accBox = el.querySelector("[data-accounts]");
+      if (accBox) RZ_ACCOUNTS.mount(accBox);
     }
   }
 
