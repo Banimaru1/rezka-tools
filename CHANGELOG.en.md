@@ -1,0 +1,32 @@
+# Changelog
+
+[Русский](CHANGELOG.md) · **English**
+
+## 1.2.0
+
+- **CDN failure recovery.** If the video playlist fails to load, the extension retries the request for up to
+  8 seconds, so the player never notices. If the player has already fallen back to a single mp4 file (a buffer of
+  a few seconds and stalls until the episode ends), the extension checks the CDN every 30 seconds. As soon as the
+  CDN recovers, it switches back to chunked loading at the same second, without reloading the page.
+- The on-page network indicator is now hidden by default. Show it with <kbd>Alt</kbd>+<kbd>L</kbd>, or turn on
+  Modules → On-page indicator → Show right away.
+- The extension's name and description are available in Russian and English.
+
+## 1.1.0
+
+- Colored segment marks on the player's seek bar.
+- Countdown to the next episode on the credits (after a season's last episode it moves to the next season).
+- New gear-menu items: Sleep timer, Volume leveling, My marks.
+- Hotkeys: <kbd>S</kbd>, <kbd>N</kbd>, <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, <kbd>[</kbd> <kbd>]</kbd>.
+- Your own marks for episodes without timestamps; if an episode has no marks, the intro from a neighbouring
+  episode is used (shown as "≈").
+- Playback speed is remembered per series.
+- The extension icon shows a badge with the number of segments found.
+- Settings and marks sync through your Chrome account.
+
+## 1.0.0
+
+- Skips intros, recaps, credits and previews using timestamps from IntroDB and SkipDB.
+- Per-dub offset for the marks.
+- Parallel video prefetch.
+- Network and player log with charts and a breakdown of each stall, plus an on-page indicator.

@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "version": "1.2.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "ru",
+  "homepage_url": "https://github.com/Banimaru1/rezka-tools",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+    "default_popup": "rezka/ui/popup.html"
+  },
+  "background": { "service_worker": "rezka/bg/sw.js" },
+  "permissions": ["storage", "scripting", "webRequest", "unlimitedStorage"],
+  "host_permissions": ["https://*/*", "http://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "rezka/shared/registry.js",
+        "rezka/content/kernel.js",
+        "rezka/content/playerdom.js",
+        "rezka/content/modules/netlog.js",
+        "rezka/content/modules/hud.js",
+        "rezka/content/modules/prefetch.js",
+        "rezka/content/modules/skip.js",
+        "rezka/content/modules/player.js",
+        "rezka/content/modules/rescue.js"
+      ],
+      "all_frames": false,
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Rezka Tools</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img class="logo" src="/icons/48.png" alt="">
+    <div class="brand">
+      <b>Rezka Tools</b>
+      <span id="ver"></span>
+    </div>
+    <span id="pill" class="pill"><i></i><span>…</span></span>
+  </header>
+
+  <main>
+    <section class="card" id="ep">
+      <div id="ep-empty" class="empty" hidden></div>
+      <div id="ep-full" hidden>
+        <div class="ep-title" id="ep-title"></div>
+        <div class="ep-sub" id="ep-sub"></div>
+        <div class="timeline" id="tl"></div>
+        <div class="segs" id="segs"></div>
+        <div class="ep-foot">
+          <span id="sources"></span>
+          <a id="imdb" data-url hidden></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card inline" id="offset" hidden>
+      <div class="inline-text">
+        <div class="lbl">Сдвиг озвучки</div>
+        <div class="hint" id="dub-name"></div>
+      </div>
+      <div class="stepper" title="Студия добавила свою заставку и кнопка появляется не вовремя — сдвиньте все отметки для этой озвучки. Клик по числу — сброс.">
+        <button data-d="-5000">−5</button>
+        <button data-d="-1000">−1</button>
+        <output id="off-val">0 с</output>
+        <button data-d="1000">+1</button>
+        <button data-d="5000">+5</button>
+      </div>
+    </section>
+
+    <section class="card list">
+      <label class="sw"><span>Пропускать заставку сразу</span><input type="checkbox" data-m="skip" data-k="autoIntro"><i></i></label>
+      <label class="sw"><span>Пропускать пересказ сразу</span><input type="checkbox" data-m="skip" data-k="autoRecap"><i></i></label>
+      <label class="sw"><span>На титрах включать следующую серию</span><input type="checkbox" data-m="skip" data-k="autoNext"><i></i></label>
+      <label class="sw"><span>Ровная громкость</span><input type="checkbox" data-m="player" data-k="normalize"><i></i></label>
+      <div class="keys" title="Клавиши работают на странице серии, когда курсор не в поле ввода"><span><kbd>S</kbd>пропуск</span><span><kbd>N</kbd>далее</span><span><kbd>⇧←→</kbd>прыжок</span><span><kbd>[ ]</kbd>скорость</span></div>
+    </section>
+  </main>
+
+  <footer>
+    <nav>
+      <button data-open="log">Журнал</button>
+      <button data-open="modules">Модули</button>
+      <button data-open="pc">Сеть ПК</button>
+    </nav>
+    <div class="meta">
+      <span id="last"></span>
+      <span>Таймкоды: <a href="https://introdb.app" data-url>IntroDB</a> · <a href="https://skipdb.tv" data-url>SkipDB</a></span>
+    </div>
+  </footer>
+
+  <script src="/rezka/shared/registry.js"></script>
+  <script src="/rezka/shared/db.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<div align="center">
+
+<img src="icons/128.png" width="96" alt="Rezka Tools">
+
+# Rezka Tools
+
+**Skip intros and credits, a sleep timer and steadier video loading for HDrezka**
+
+[![Release](https://img.shields.io/github/v/release/Banimaru1/rezka-tools?color=0ea5e9)](https://github.com/Banimaru1/rezka-tools/releases/latest)
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-34d399)](https://developer.chrome.com/docs/extensions/mv3/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-a78bfa)](LICENSE)
+
+[Русский](README.md) · **English**
+
+</div>
+
+---
+
+<table>
+<tr>
+<td width="300" valign="top"><img src="docs/img/popup.png" width="300" alt="Extension popup"></td>
+<td valign="top">
+
+### Features
+
+- ⏭️ **Skips intros, "previously on" recaps, credits and previews.** A site-styled button right in the
+  player, or fully automatic skipping. Segments are shown as colored marks on the seek bar.
+- ▶️ **Next episode on the credits.** A countdown with a Cancel button; after a season's last episode it
+  moves on to the next season.
+- 🌙 **Sleep timer** right in the player's gear menu: 15 min to 1.5 hours, "until the end of the episode" or
+  "2–3 more episodes". The sound fades out and the video pauses.
+- 🔊 **Volume leveling**: quiet dialogue gets louder and explosions get quieter.
+- ✏️ **Your own marks** for episodes the databases don't cover. If an episode has no marks, the intro from a
+  neighbouring episode is used (shown as "≈").
+- 🚀 **Faster loading.** Upcoming video chunks are downloaded ahead of time, several at once, so playback
+  stalls less often.
+- 🛟 **CDN failure recovery.** When the video server stumbles, the player no longer gets stuck in slow mode for
+  the rest of the episode. The extension restores normal loading at the same second, without reloading the page.
+- ⌨️ **Hotkeys**, 🐢 **per-series playback speed**, ☁️ **sync** between computers.
+- 📊 **Network and player log** with charts and a breakdown of what caused each stall.
+
+</td>
+</tr>
+</table>
+
+> The extension's interface is in Russian, like HDrezka itself.
+
+## Installation
+
+1. Download `rezka-tools-x.y.z.zip` from the [latest release](https://github.com/Banimaru1/rezka-tools/releases/latest)
+   and unzip it into a folder you will keep (for example, `Documents\RezkaTools`).
+2. Open `chrome://extensions` and turn on **Developer mode** (the switch in the top right corner).
+3. Click **Load unpacked** and select the unzipped folder.
+4. Open any episode on rezka. Marks and a skip button appear in the player. Click the extension icon to see the
+   episode's timestamps and settings.
+
+Works in Chrome and Chromium-based browsers (Edge, Yandex Browser, Opera, Brave, Cent Browser and others).
+
+**Updating:** download the new archive, unzip it **into the same folder**, overwriting the old files, then click
+Reload for the extension in `chrome://extensions`. Your settings and marks are kept.
+
+## Screenshots
+
+### Player
+
+- Colored marks on the seek bar: <kbd>🟣 recap</kbd> <kbd>🟡 intro</kbd> <kbd>🟠 credits</kbd> <kbd>🟢 preview</kbd>.
+- A site-styled "Skip intro" button, and a countdown to the next episode on the credits.
+- In the gear menu, next to Quality and Speed: Sleep timer, Volume leveling and My marks.
+
+### Log
+
+Every viewing session: buffer, CDN speed, ping and errors, plus an explanation of why the video stalled.
+
+<img src="docs/img/log.png" alt="Network and player log">
+
+### Modules
+
+Every feature can be turned off or tuned separately.
+
+<img src="docs/img/modules.png" alt="Module settings">
+
+## Hotkeys
+
+They work on an episode page when the cursor isn't in a text field. You can turn them off in the Player
+module settings.
+
+| Keys | Action |
+|---|---|
+| <kbd>S</kbd> | skip the current segment (intro, recap, credits) |
+| <kbd>N</kbd> | next episode |
+| <kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>Shift</kbd>+<kbd>→</kbd> | jump back / forward 85 s (configurable) |
+| <kbd>[</kbd> / <kbd>]</kbd> | slower / faster (0.5× to 2×) |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | show / hide the on-page network indicator (hidden by default) |
+
+## Where the timestamps come from
+
+They come from two open databases, looked up by the IMDb ID on the rezka page:
+
+| Database | Data license |
+|---|---|
+| [IntroDB](https://introdb.app) | ODbL |
+| [SkipDB](https://skipdb.tv) | ODbL 1.0 + Service Provider Reciprocity |
+
+Both are queried at the same time. When both have a mark, the SkipDB one is used if SkipDB has fitted it to the
+episode's length; otherwise the one with the higher confidence wins. The extension doesn't store or redistribute
+either database. It only requests the marks for the current episode and caches them for 6 hours.
+
+**Are the marks off?** Dubbing studios often add their own intro at the start of an episode. Set an offset once
+per dub in the popup, and it applies to every episode with that dub.
+
+**No marks for an episode?** Add them on [IntroDB](https://introdb.app) or [SkipDB](https://skipdb.tv), so
+everyone benefits, or mark them just for yourself: gear menu → My marks.
+
+## Privacy
+
+- The extension **sends nothing** to its own or anyone else's servers, apart from timestamp requests to IntroDB
+  and SkipDB (IMDb ID, season, episode, episode length).
+- The log stays **on your computer only** (IndexedDB) for 14 days and contains no link tokens.
+- With sync on, your settings, dub offsets, own marks and per-series speed are stored in your Chrome account
+  (`chrome.storage.sync`). You can turn the Sync module off.
+
+<details>
+<summary><b>Why the extension needs these permissions</b></summary>
+
+- `storage`, `unlimitedStorage`: settings and the log, kept on your computer.
+- `scripting`: hooks into the player's requests on rezka pages (log, prefetch, failure recovery).
+- `webRequest` and access to all sites: rezka runs on dozens of mirrors and streams video from different CDNs;
+  the log records errors and speeds for those requests.
+
+</details>
+
+<details>
+<summary><b>Logging your PC's connection</b></summary>
+
+`tools\netwatch.cmd` (included in the release archive) pings your router, 1.1.1.1, 8.8.8.8 and the CDN every
+2 seconds and writes a CSV file. You can overlay it on the log chart ("Наложить лог ПК…") to see whether Wi-Fi,
+your ISP or the video server is at fault.
+
+</details>
+
+## For developers
+
+The extension is built from independent modules: adding a feature takes one file plus a line in the module
+catalog. Details: [docs/architecture.en.md](docs/architecture.en.md). Version history:
+[CHANGELOG](CHANGELOG.en.md).
+
+## License
+
+The code is [MIT](LICENSE). The timestamps belong to IntroDB and SkipDB, which distribute them under the ODbL.
+
+Rezka Tools is an independent project, not affiliated with HDrezka, IntroDB, SkipDB or IMDb. It neither hosts nor
+distributes any video; it only improves the player on a page you have opened.

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Rezka Tools — журнал и настройки</title>
+  <link rel="stylesheet" href="log.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/icons/48.png" alt="">
+      <div><b>Rezka Tools</b><span id="ver">журнал и настройки</span></div>
+    </div>
+    <nav class="seg">
+      <button data-tab="log" class="on">Журнал</button>
+      <button data-tab="modules">Модули</button>
+      <button data-tab="pc">Интернет на ПК</button>
+    </nav>
+  </header>
+
+  <section id="tab-log">
+    <div class="bar">
+      <select id="sess"></select>
+      <label><input type="checkbox" id="allSess"> показывать страницы без видео</label>
+      <label><input type="checkbox" id="live" checked> обновлять каждые 5 с</label>
+      <span class="grow"></span>
+      <button id="pcLoad" title="CSV из tools\netwatch.ps1 — наложить на график">Наложить лог ПК…</button>
+      <input type="file" id="pcFile" accept=".csv" hidden>
+      <button id="export">Экспорт JSON</button>
+      <button id="del" class="danger">Удалить сессию</button>
+    </div>
+    <div id="empty" class="empty" hidden>
+      Пока пусто. Перезагрузите вкладку с rezka и включите серию — журнал начнёт писаться сам.
+    </div>
+    <div id="main">
+      <div id="cards" class="cards"></div>
+      <div id="diag" class="diag"></div>
+      <div class="chartwrap">
+        <canvas id="chart"></canvas>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <div class="legend">Красные полосы — буферизации, серые — перемотка. Красные метки сверху — ошибки запросов, синие пунктиры — смена серии/озвучки.</div>
+      <div class="bar">
+        <select id="filter">
+          <option value="key">Важное</option>
+          <option value="stall">Только буферизации</option>
+          <option value="err">Только ошибки</option>
+          <option value="all">Все события</option>
+        </select>
+        <span id="count" class="muted"></span>
+      </div>
+      <table id="events"><thead><tr><th>Время</th><th>От начала</th><th>Событие</th><th>Подробности</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-modules" hidden>
+    <p class="lead">Модули включаются и настраиваются здесь — на открытых страницах rezka изменения применяются сразу.</p>
+    <div id="mods"></div>
+    <div class="bar"><button id="clearAll" class="danger">Стереть весь журнал</button></div>
+  </section>
+
+  <section id="tab-pc" hidden>
+    <div class="card wide">
+      <h3>Лог интернета на самом компьютере</h3>
+      <p>Браузер не умеет пинговать роутер, поэтому для этого есть отдельный скрипт. Он раз в 2 секунды пингует
+        роутер, 1.1.1.1, 8.8.8.8 и (если указать) сервер CDN rezka, пишет уровень Wi-Fi и сохраняет всё в CSV.
+        Потом этот CSV можно наложить на график во вкладке «Журнал» — будет видно, совпадают ли буферизации с потерями на ПК.</p>
+      <ol>
+        <li>Запустите <code>tools\netwatch.cmd</code> из папки расширения (двойной клик) перед просмотром.</li>
+        <li>Или с CDN из последней сессии — команда для PowerShell:</li>
+      </ol>
+      <pre id="pcCmd"></pre>
+      <button id="copyCmd">Скопировать команду</button>
+      <p class="muted">Логи складываются в <code>tools\logs\</code>. Остановить — Ctrl+C или закрыть окно.</p>
+    </div>
+  </section>
+
+  <script src="../shared/registry.js"></script>
+  <script src="../shared/db.js"></script>
+  <script src="log.js"></script>
+</body>
+</html>

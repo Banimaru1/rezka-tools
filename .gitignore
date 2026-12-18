@@ -1,0 +1,16 @@
+# личное и локальное — в репозиторий не попадает
+tools/logs/
+tests/
+dist/
+*.zip
+*.crx
+*.pem
+*.log
+.env*
+
+# система и редакторы
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
