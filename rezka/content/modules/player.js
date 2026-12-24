@@ -4,9 +4,10 @@
 //     мы сдвигаем сами (низ меню остаётся там, где его поставил Playerjs).
 //   • Таймер сна: через N минут или в конце N-й серии — плавно приглушить и поставить на паузу, отменив
 //     автопереход сайта на следующую серию.
-//   • Ровная громкость: WebAudio-компрессор (тихие диалоги громче, взрывы тише). Видео у rezka идёт через
-//     MediaSource (blob:), поэтому звук доступен WebAudio. Граф создаётся только после действия пользователя
-//     на странице — иначе AudioContext стоит на паузе и видео молчит.
+//   • Ровная громкость: WebAudio-компрессор (тихие диалоги громче, взрывы тише). Видео кусками идёт через
+//     MediaSource (blob:), его звук доступен WebAudio сразу. Цельный mp4 лежит на чужом сервере и должен быть открыт
+//     с crossOrigin: новые mp4 так открывает page/player.js, а уже играющий переоткрываем здесь (reopen).
+//     Граф создаётся только после действия пользователя на странице — иначе AudioContext стоит на паузе и видео молчит.
 //   • Картинка: яркость и контраст — CSS-фильтр на <video>, общий для всех сериалов на этом компьютере.
 //   • Горячие клавиши (по физическим клавишам, работают и в русской раскладке).
 //   • Скорость для каждого сериала (громкость и качество Playerjs запоминает сам, глобально).
@@ -79,11 +80,76 @@
   }
   // Можно ли запускать звук через WebAudio: у страницы было действие пользователя (политика автозапуска Chrome).
   const activated = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
-  // Источник того же происхождения или MediaSource; иначе WebAudio получит тишину.
+  // Свой источник, MediaSource или открыт с crossOrigin; иначе WebAudio получит тишину.
   const audioOk = (v) => {
     const s = v.currentSrc || v.src || "";
-    return !s || s.startsWith("blob:") || s.startsWith(location.origin);
+    return s.startsWith("blob:") || s.startsWith(location.origin + "/") || v.crossOrigin != null;
   };
+
+  // ---------- переоткрыть играющий mp4 с crossOrigin ----------
+  let onReady = () => {}; // applyAudio текущего запуска модуля: он перезапускается, пока видео открывается
+  let wanted = () => false; // «Ровная громкость» всё ещё включена
+  const opening = new WeakSet();
+  const refused = new Set(); // серверы, не разрешившие доступ к звуку
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // Разрешает ли сервер: два байта того же файла. Видео при этом продолжает играть.
+  async function allows(url) {
+    const ac = new AbortController(), h = setTimeout(() => ac.abort(), 10000);
+    try {
+      const r = await fetch(url, { headers: { Range: "bytes=0-1" }, credentials: "omit", cache: "no-store", signal: ac.signal });
+      return r.ok;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(h);
+      ac.abort(); // остальное не нужно, даже если сервер отдаёт файл целиком
+    }
+  }
+
+  // Открыть источник <video> заново в том же месте. cors — с доступом к звуку или как было.
+  async function load(v, cors) {
+    const t = v.currentTime, paused = v.paused, def = v.defaultPlaybackRate;
+    const still = globalThis.RZ_DOM.freeze(v);
+    let failed = false;
+    const onErr = (e) => {
+      if (e.target !== v) return;
+      failed = true;
+      if (cors) e.stopImmediatePropagation(); // Playerjs не должен принять это за сбой видео
+    };
+    window.addEventListener("error", onErr, true);
+    v.defaultPlaybackRate = v.playbackRate; // load() сбрасывает скорость на неё
+    v.crossOrigin = cors ? "anonymous" : null;
+    if (paused) v.preload = "auto"; // иначе на паузе не покажет кадр
+    v.load();
+    v.currentTime = t;
+    if (!paused) v.play().catch(() => {});
+    for (let i = 0; i < 300 && !failed && v.isConnected && (v.readyState < 2 || v.seeking); i++) await sleepMs(50);
+    window.removeEventListener("error", onErr, true);
+    v.defaultPlaybackRate = def;
+    if (still) still.remove();
+    return !failed;
+  }
+
+  // → true: звук доступен; false: сервер не разрешил; null: уже не нужно (другое видео, выключили).
+  async function reopen(v) {
+    const url = v.currentSrc, host = new URL(url, location.href).origin;
+    if (refused.has(host)) return false;
+    if (opening.has(v)) return null;
+    opening.add(v);
+    try {
+      const ok = await allows(url);
+      if (!v.isConnected || v.currentSrc !== url || !wanted()) return null;
+      if (v.crossOrigin != null) return true;
+      if (ok && (await load(v, true))) return true;
+      if (!v.isConnected || v.currentSrc !== url) return null;
+      refused.add(host);
+      if (ok) await load(v, false);
+      return false;
+    } finally {
+      opening.delete(v);
+    }
+  }
 
   RZ.define({
     id: "player",
@@ -92,7 +158,7 @@
       const osd = (t, ms) => D.osd(ctx.video(), t, ms);
 
       // ================= ровная громкость =================
-      function applyAudio() {
+      function applyAudio(loud) {
         const v = ctx.video();
         if (!v) return;
         const g = graphFor(v, false);
@@ -100,13 +166,37 @@
           if (g) route(g, false);
           return;
         }
-        if (!audioOk(v) || !activated()) return; // включим после первого клика/клавиши
+        if (!activated()) return; // включим после первого клика/клавиши
+        if (!v.readyState) return; // источник ещё не открыт — вернёмся по loadedmetadata
+        if (!audioOk(v)) {
+          reopen(v).then((ok) => {
+            if (ok != null) ctx.log("audio-mp4", { ok });
+            if (ok) onReady();
+            else if (ok === false && loud) osd(T("Ровная громкость недоступна для этого видео"), 2500);
+          });
+          return;
+        }
         const gg = graphFor(v, true);
         if (!gg) return;
         if (gg.ac.state !== "running") gg.ac.resume().catch(() => {});
         route(gg, true);
       }
-      ctx.onVideo(() => applyAudio());
+      onReady = () => applyAudio();
+      wanted = () => !!st.normalize;
+      const sendCors = () => window.postMessage({ __rz: "cmd", t: "audio-cors", d: { on: !!st.normalize } }, location.origin);
+      sendCors();
+      ctx.on("page:ready", sendCors); // страничный скрипт внедрился позже модуля
+      ctx.cleanup(() => {
+        onReady = () => {};
+        wanted = () => false;
+        window.postMessage({ __rz: "cmd", t: "audio-cors", d: { on: false } }, location.origin);
+      });
+      ctx.onVideo((v) => {
+        applyAudio();
+        const h = () => applyAudio();
+        v.addEventListener("loadedmetadata", h);
+        return () => v.removeEventListener("loadedmetadata", h);
+      });
       // состояние для отладки и проверок: { on, state } или null, если граф ещё не создан
       ctx.shared.audio = () => {
         const g = ctx.video() && graphFor(ctx.video(), false);
@@ -125,10 +215,9 @@
         await chrome.storage.local.set({ [S.SETTINGS_KEY]: cur }); // ядро перезапустит модуль с новым значением
       }
       function setNormalize(on) {
-        const v = ctx.video();
-        if (on && v && !audioOk(v)) return osd(T("Ровная громкость недоступна для этого видео"));
         st.normalize = on;
-        applyAudio(); // клик по меню — действие пользователя, звук можно включить сразу
+        sendCors();
+        applyAudio(true); // клик по меню — действие пользователя, звук можно включить сразу
         setSetting("normalize", on);
         osd(on ? T("Ровная громкость: вкл") : T("Ровная громкость: выкл"));
       }

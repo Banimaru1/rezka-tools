@@ -71,6 +71,26 @@
     return { box: s.parentElement, root: s, list: s.firstElementChild };
   }
 
+  // Текущий кадр поверх видео, пока его источник открывается заново: вместо чёрного экрана. Вернёт элемент или null.
+  function freeze(v) {
+    try {
+      const host = v.closest("#oframecdnplayer"), r = v.getBoundingClientRect();
+      if (!host || !v.videoWidth || !r.width) return null;
+      const h = host.getBoundingClientRect(), cs = getComputedStyle(v), c = document.createElement("canvas");
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      c.style.cssText = `position:absolute;left:${r.left - h.left}px;top:${r.top - h.top}px;width:${r.width}px;height:${r.height}px;object-fit:${cs.objectFit === "fill" ? "contain" : cs.objectFit};filter:${cs.filter};pointer-events:none;`;
+      c.dataset.rzFreeze = "1";
+      let box = v;
+      while (box.parentElement !== host) box = box.parentElement;
+      box.after(c); // над видео, но под кнопками плеера
+      return c;
+    } catch {
+      return null;
+    }
+  }
+
   // Короткая подсказка поверх плеера (горячие клавиши, таймер сна).
   let osdEl = null, osdT = null;
   function osd(v, text, ms) {
@@ -126,5 +146,5 @@
     return !isNaN(s0) && !isNaN(s1) && s1 < s0 ? null : n;
   }
 
-  globalThis.RZ_DOM = { ACCENT, BG, frame, timeline, settingsMenu, osd, shield, fmtTime, nextEpisodeEl };
+  globalThis.RZ_DOM = { ACCENT, BG, frame, timeline, settingsMenu, freeze, osd, shield, fmtTime, nextEpisodeEl };
 })();

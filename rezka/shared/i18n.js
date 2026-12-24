@@ -99,6 +99,8 @@
     "Ролики в плеере": "Video ads in the player",
     "Баннеры и рекламный фон": "Banners and ad background",
     "Защита от сбоев CDN": "CDN failure protection",
+    "Ровная громкость и для mp4": "Volume leveling for mp4 too",
+    "Работает, даже когда серия идёт одним файлом, а не кусками.": "It works even when an episode plays as a single file, not in segments.",
     "Сбой сервера почти не заметен": "Server failures barely show",
     "Видео сразу берётся с запасного сервера, без остановки.": "Video comes from the backup server right away, without stopping.",
     "Быстрый возврат": "Quick return",

@@ -460,6 +460,8 @@
     return !!b && state.streams.indexOf(b) >= 0;
   }
 
+  P.media.known = known; // нужен page/player.js
+
   function clearWarm() {
     for (const b of warm.values()) later(b, 30000);
     warm.clear();

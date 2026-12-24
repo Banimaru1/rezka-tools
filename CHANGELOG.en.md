@@ -2,6 +2,13 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.5.2
+
+- **Volume leveling works with single-file mp4 video.** If an episode played as a single mp4 file instead of segments, you used
+  to see "isn't available for this video". Now the sound is leveled there too. If you turn it on in the middle of such an
+  episode, the video reopens at the same second: the last frame stays on screen for a couple of seconds.
+- You can turn volume leveling on before starting an episode: the extension no longer refuses.
+
 ## 1.5.1
 
 - **Server failures barely show.** If the video server doesn't deliver a segment, the extension takes the same segment from
