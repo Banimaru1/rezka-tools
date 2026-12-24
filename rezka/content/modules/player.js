@@ -301,6 +301,9 @@
       let lastInput = 0, applyingSpeed = 0;
       for (const ev of ["pointerdown", "keydown", "wheel"]) ctx.listen(window, ev, () => (lastInput = Date.now()), true);
 
+      ctx.shared.keepRate = () => (applyingSpeed = Date.now()); // модуль view меняет скорость на время — не запоминать
+      ctx.cleanup(() => delete ctx.shared.keepRate);
+
       async function setSpeed(x) {
         x = Math.round(x * 100) / 100;
         applyingSpeed = Date.now();
@@ -487,6 +490,7 @@
 
       // ================= меню шестерёнки =================
       if (!st.menu) return;
+      const grown = new Map(); // элемент меню → max-height, которую ставил Playerjs
       let menu = null, rows = [], sub = null, anchor = null, ourTop = "", template = null, mo = null;
 
       const isOurs = (el) => el.dataset && (el.dataset.rzRow != null || el.dataset.rzSub != null);
@@ -580,6 +584,9 @@
         });
       }
 
+      // Строки главного меню: { id, label, value(), open(), visible?, kind? ("arrow" | "none") }.
+      // Другие модули добавляют свои через ctx.shared.rows: Map «модуль → список строк».
+      const mainRows = () => [...MAIN, ...[...(ctx.shared.rows ? ctx.shared.rows.values() : [])].flat()].filter((d) => !d.visible || d.visible());
       const MAIN = [
         { id: "sleep", label: T("Таймер сна"), value: () => sleepLabel(), open: () => openSub(T("Таймер сна"), sleepOptions) },
         { id: "norm", label: T("Ровная громкость"), value: () => (st.normalize ? T("Вкл") : T("Выкл")), open: () => openSub(T("Ровная громкость"), normOptions) },
@@ -705,15 +712,25 @@
         const box = menu.box;
         captureAnchor();
         if (anchor == null) return;
+        // Playerjs даёт меню две трети высоты плеера, и в обычном размере наши строки уходили под прокрутку.
+        // Занимаем всё место над полосой управления; оба элемента — коробка и список — ограничены одинаково.
+        const room = Math.floor(anchor) - 2;
+        for (const el of [box, menu.root]) {
+          const mh = parseFloat(el.style.maxHeight);
+          if (!(mh > 0) || mh >= room) continue;
+          if (!grown.has(el)) grown.set(el, el.style.maxHeight);
+          el.style.maxHeight = room + "px";
+        }
         const want = Math.round((anchor - hOf(box)) * 10) / 10;
         ourTop = want + "px";
         if (box.style.top !== ourTop) box.style.top = ourTop;
       }
 
       function refreshValues() {
+        const defs = mainRows();
         for (const r of rows) {
-          const def = MAIN.find((m) => m.id === r.dataset.rzRow);
-          if (def) setRow(r, def.label, def.value(), "arrow");
+          const def = defs.find((m) => m.id === r.dataset.rzRow);
+          if (def) setRow(r, def.label, def.value(), def.kind || "arrow");
         }
       }
 
@@ -744,11 +761,11 @@
         captureAnchor(); // до вставки/показа наших строк
         template = nm[0];
         // наши строки: создать / вернуть на место (после «Скорость», иначе в конец главного меню)
-        const want = MAIN.filter((d) => !d.visible || d.visible());
+        const want = mainRows();
         const okRows = rows.length === want.length && rows.every((r, i) => r.isConnected && r.parentElement === menu.list && r.dataset.rzRow === want[i].id);
         if (!okRows) {
           for (const r of rows) r.remove();
-          rows = want.map((d) => makeRow(d.label, d.value(), "arrow", () => d.open(), "rzRow"));
+          rows = want.map((d) => makeRow(d.label, d.value(), d.kind || "arrow", () => d.open(), "rzRow"));
           rows.forEach((r, i) => (r.dataset.rzRow = want[i].id));
           const speed = nm.find((r) => /Скорость|Speed/i.test(r.children[2] ? r.children[2].textContent : ""));
           const after = speed || nm[nm.length - 1];
@@ -772,6 +789,8 @@
         closeSub(true);
         for (const r of rows) r.remove();
         rows = [];
+        for (const [el, mh] of grown) el.style.maxHeight = mh;
+        grown.clear();
         if (menu && anchor != null && menu.box.style.top === ourTop) {
           // вернуть позицию, которую ставил Playerjs (без наших строк)
           menu.box.style.top = Math.round((anchor - hOf(menu.box)) * 10) / 10 + "px";

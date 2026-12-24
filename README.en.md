@@ -33,6 +33,9 @@ and Brave. It removes ads, skips intros and starts the next episode by itself.
 - 🚫 **No ads.** No video ad before or during an episode, no banners and no ad background on the site.
 - 🌙 **Sleep timer** right in the player's gear menu: 15 min to 1.5 hours, "until the end of the episode" or
   "2–3 more episodes". The sound fades out and the video pauses.
+- 🔔 **New episode notifications** for the dub you choose: a button on the series page.
+- 🎞️ **Actual video quality.** Picked 1080p but the video is really 720p? The gear menu tells you.
+- ⭐ **Kinopoisk and IMDb ratings on cards.** Watched titles are dimmed, and you can hide countries you don't want.
 - 📺 **Progress on episode buttons**: a bar shows how much you've watched, a check mark means finished.
 - 🔊 **Volume leveling**: quiet dialogue gets louder and explosions get quieter. 🔆 **Brightness and contrast** for dark scenes.
 - ✏️ **Your own marks** for episodes the databases don't cover. If an episode has no marks, the intro from a
@@ -43,7 +46,7 @@ and Brave. It removes ads, skips intros and starts the next episode by itself.
 - 🛟 **CDN failure recovery.** When the video server stumbles, the extension takes the video from the backup server
   right away. If neither responds, the player doesn't get stuck in slow mode for the rest of the episode: normal loading
   comes back by itself, at the same second, without reloading the page.
-- ⌨️ **Hotkeys**, 🐢 **per-series playback speed**, ☁️ **sync** between computers.
+- ⌨️ **Hotkeys**, 🐢 **per-series speed and volume**, ☁️ **sync** between computers.
 - 📊 **Network and player log** with charts and a breakdown of what caused each stall.
 
 </td>
@@ -73,7 +76,7 @@ Reload for the extension in `chrome://extensions`. Your settings and marks are k
 
 - Colored marks on the seek bar: <kbd>🟣 recap</kbd> <kbd>🟡 intro</kbd> <kbd>🟠 credits</kbd> <kbd>🟢 preview</kbd>.
 - A site-styled "Skip intro" button, and a countdown to the next episode on the credits.
-- In the gear menu, next to Quality and Speed: Sleep timer, Volume leveling, Picture and My marks.
+- In the gear menu, next to Quality and Speed: Sleep timer, Volume leveling, Picture, My marks and Fill the tab.
 
 ### Log
 
@@ -89,8 +92,8 @@ Every feature can be turned off or tuned separately.
 
 ## Hotkeys
 
-They work on an episode page when the cursor isn't in a text field. You can turn them off in the Player
-module settings.
+They work on an episode page when the cursor isn't in a text field. You can turn them off in the settings
+of the Player and Viewing modules.
 
 | Keys | Action |
 |---|---|
@@ -98,6 +101,8 @@ module settings.
 | <kbd>S</kbd> | skip the current segment (intro, recap, credits) |
 | <kbd>N</kbd> | next episode |
 | <kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>Shift</kbd>+<kbd>→</kbd> | jump back / forward 85 s (configurable) |
+| hold <kbd>Space</kbd> | speed the video up to 2× until you let go (click the player first) |
+| <kbd>T</kbd> / <kbd>Esc</kbd> | expand the player to the whole tab / back |
 | <kbd>[</kbd> / <kbd>]</kbd> | slower / faster (0.5× to 2×) |
 | <kbd>Alt</kbd>+<kbd>L</kbd> | show / hide the on-page network indicator (hidden by default) |
 
@@ -129,6 +134,9 @@ banners and the ad background are gone. To turn it off, go to Modules → No ads
 **How do I skip intros automatically?** Turn on instant intro skipping in the extension popup; the switch for recaps
 is there too. For credits, go to Modules.
 
+**How do I find out about new episodes?** Sign in to rezka, choose a dub and click "Notify me about new episodes" on the
+series page. The extension checks every 3 hours while the browser is open. The list of series is in the extension popup.
+
 **Does it work on mirrors?** Yes, if the site address contains `rezka` or `hdrezka`.
 
 **Is there a Firefox or mobile version?** Not yet, only Chromium-based desktop browsers.
@@ -137,10 +145,12 @@ is there too. For credits, go to Modules.
 
 - The extension has no server of its own and collects no statistics. By itself it only contacts IntroDB and SkipDB
   for timestamps (IMDb ID, season, episode, episode length), GitHub every 12 hours to check for a new version (you
-  can turn the Updates module off), and rezka with its CDN; the log also measures ping through gstatic.com.
+  can turn the Updates module off), and rezka with its CDN, including for card ratings and the episode lists of the series
+  you asked to be notified about; the log also measures ping through gstatic.com.
 - Your marks go to IntroDB and SkipDB **only when you press "Send"**: IMDb ID, season, episode, segment times and
   video length. These databases are open, so what you send becomes public. Database keys stay on your computer
   and are never synced.
+- What you watched, volumes and the list of series for notifications stay **on your computer only**.
 - The log stays **on your computer only** (IndexedDB) for 14 days and contains no link tokens.
 - With sync on, your settings, dub offsets, own marks and per-series speed are stored in your Chrome account
   (`chrome.storage.sync`). You can turn the Sync module off.
@@ -149,6 +159,7 @@ is there too. For credits, go to Modules.
 <summary><b>Why the extension needs these permissions</b></summary>
 
 - `storage`, `unlimitedStorage`: settings and the log, kept on your computer.
+- `alarms`, `notifications`: check on a schedule whether a new episode is out and show a notification.
 - `scripting`: hooks into the player's requests on rezka pages (log, prefetch, failure recovery).
 - `webRequest` and access to all sites: rezka runs on dozens of mirrors and streams video from different CDNs;
   the log records errors and speeds for those requests.

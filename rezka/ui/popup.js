@@ -173,12 +173,51 @@
     $("#share").scrollIntoView({ block: "center" });
   });
 
+  // ---------- новые серии ----------
+  // rz_follow: { "<id>": { title, url, dubName, last: "2-5", seen } }; last новее seen — есть новая серия
+  async function renderFollow(note) {
+    const o = await chrome.storage.local.get([S.KEYS.follow, S.KEYS.followMeta]);
+    const meta = o[S.KEYS.followMeta] || {}, list = Object.entries(o[S.KEYS.follow] || {});
+    $("#follow").hidden = !list.length || !S.resolveSettings(raw).follow.enabled;
+    const isNew = (f) => f.last !== f.seen;
+    list.sort((a, b) => isNew(b[1]) - isNew(a[1]) || (b[1].t || 0) - (a[1].t || 0));
+    $("#fl-list").replaceChildren(...list.map(([id, f]) => {
+      const [s, e] = f.last.split("-");
+      const row = el("div", "fl"), a = el("a", null, f.title), del = el("button", "fl-x", "✕");
+      let path = "/";
+      try { path = new URL(f.url).pathname; a.href = (meta.origin || new URL(f.url).origin) + path; } catch {}
+      a.dataset.url = "";
+      a.title = f.title;
+      const sub = el("div", "fl-s", T("Сезон {s} · серия {e}", { s, e }) + (f.dubName ? " · " + f.dubName : ""));
+      if (isNew(f)) sub.prepend(el("b", null, T("новая")));
+      const text = el("div", "fl-t");
+      text.append(a, sub);
+      del.title = T("Не следить");
+      del.setAttribute("aria-label", T("Не следить") + ": " + f.title);
+      del.addEventListener("click", async () => { await ask("follow-del", { p: { id } }); renderFollow(); });
+      row.append(text, del);
+      return row;
+    }));
+    const err = note || (meta.err === "login" ? T("rezka просит войти на сайт — проверить серии не получилось") : meta.err ? T("rezka не ответила — попробую позже") : "");
+    $("#fl-err").textContent = err;
+    $("#fl-err").hidden = !err;
+  }
+  $("#fl-check").addEventListener("click", async () => {
+    const b = $("#fl-check");
+    b.disabled = true;
+    b.textContent = T("Проверяю…");
+    const r = await ask("follow-check");
+    b.disabled = false;
+    b.textContent = T("Проверить сейчас");
+    renderFollow(r && !r.err && !r.n ? T("Новых серий пока нет") : "");
+  });
+
   // ---------- приветствие ----------
   function welcome(on, step) {
     $("#welcome").hidden = !on;
     for (const id of ["#main", "#foot", "#pill"]) $(id).hidden = on;
     if (on) RZ_WELCOME.open($("#welcome"), step, () => welcome(false));
-    else { renderEpisode(); renderNotice(); window.scrollTo(0, 0); }
+    else { renderEpisode(); renderNotice(); renderFollow(); window.scrollTo(0, 0); }
   }
   $("#tour").addEventListener("click", () => welcome(true, 0));
 
@@ -262,6 +301,7 @@
       renderSettings();
     }
     if (area === "local" && (ch[S.KEYS.accounts] || ch[S.KEYS.sent])) { if (ch[S.KEYS.accounts]) shareNote = ""; renderShare(); }
+    if (area === "local" && ch[S.KEYS.follow]) renderFollow();
     if (area === "session" && tab && ch["rz_skip_tab_" + tab.id]) { status = ch["rz_skip_tab_" + tab.id].newValue || null; renderEpisode(); }
   });
 
@@ -277,7 +317,7 @@
     const ob = (await chrome.storage.local.get([S.KEYS.onboard]))[S.KEYS.onboard];
     renderSettings();
     if (!ob || !ob.done) welcome(true, ob && ob.step);
-    else { renderEpisode(); renderNotice(); }
+    else { renderEpisode(); renderNotice(); renderFollow(); }
     document.body.classList.add("ready");
     if (globalThis.RZDB) {
       RZDB.listSessions().then((list) => {

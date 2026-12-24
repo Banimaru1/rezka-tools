@@ -17,6 +17,8 @@ rezka/
   content/modules/*.js   page modules (skip: skipping and timeline marks; player: menu, sleep timer,
                          hotkeys, audio; netlog: log; hud: indicator; prefetch: preloading;
                          rescue: CDN failure recovery; progress: progress on episode buttons;
+                         view: actual quality, series volume, hold Space for 2×, player on the whole tab;
+                         catalog: ratings, countries and watched titles on cards; follow: new episode button;
                          updates: new version card)
   page/hook.js           runs in the page world: wraps the player's XHR/fetch, tab memory, window.__rzPage API
   page/prefetch.js       parallel segment prefetch engine (page world)
@@ -28,6 +30,7 @@ rezka/
   bg/core.js             background core: {rz:"type"} messages, DB writes, injects hook.js
   bg/modules/*.js        background modules (skip: IntroDB/SkipDB, own marks, neighbour-episode guess, badge;
                          share: sends own marks to the databases; ads: registers page/ads-*.js; updates: checks GitHub releases;
+                         follow: checks for new episodes with chrome.alarms and notifies;
                          sync: copies SYNC_KEYS to chrome.storage.sync; netlog: pings and chrome.webRequest)
   ui/log.html|js|css     the "Log" / "Modules" / "PC network" page
   ui/popup.html|js|css   popup: episode timestamps, dub offset, skip settings
@@ -59,7 +62,8 @@ RZ.define({
     // ctx.pageInfo()        {title, season, episode, translator}
     // ctx.playerApi(fn, arg) CDNPlayer.api(fn, arg) in the page world → Promise (null if no answer in 1.5 s)
     // ctx.shared            object shared by page modules: shared.skip (segments, skipNow, next),
-    //                       shared.sleep, shared.audio
+    //                       shared.sleep, shared.audio, shared.quality(), shared.rows (Map: module id → its own
+    //                       gear menu rows, drawn by player)
     return () => {}; // optional cleanup
   },
 });
@@ -85,6 +89,13 @@ RZ.define({
   Playerjs positions the menu by its bottom edge above the bar: `top = bottom − height of all rows visible at
   that moment` (ours included). `player.js` captures that bottom edge as soon as Playerjs sets `top` (before
   its own changes) and keeps it while showing or hiding its rows and submenus.
+- Playerjs caps the menu at two thirds of the player (`max-height`). While it is open, `player.js` extends it to the top of the
+  player so that every row is visible without scrolling.
+- Actual quality is `videoWidth × videoHeight`: "1080p" on rezka often means 1280×N. The ad plays in a separate `<video>`, so
+  its size and volume don't affect the episode's video.
+- Playerjs listens to Space only after the player has been clicked; `view` follows the same rule, otherwise page scrolling breaks.
+- Ratings: `POST /engine/ajax/quick_content.php` (`id`, `is_touch=1`); episode list: `POST /ajax/get_cdn_series/`
+  (`action=get_episodes`, `id`, `translator_id`). Both answer 405 when signed out.
 - API: `CDNPlayer.api("speed"|"quality"|"volume"|"time"|"duration"|"pause", value)`. Playerjs stores volume and
   quality in localStorage itself (`pljsvolume`, `pljsquality`). It doesn't store speed, so the `player` module
   remembers it. **Playerjs treats an integer as a menu index**: `api("speed", 1)` gives 0.5×, while
@@ -118,7 +129,10 @@ RZ.define({
 | `rz_offsets`, `rz_dub_names` | local + sync | dub offset (ms) and dub name, by dub id |
 | `rz_marks` | local + sync | own marks: `"imdb|season|dub" → {t, eps:{episode:{intro,recap,outro}}}` |
 | `rz_series` | local + sync | series speed: `page id → {speed, t}` |
-| `rz_watch` | local | episode progress: `page id → {t, e:{"season-episode": [second, length, time, finished]}}` |
+| `rz_volume` | local | series volume: `page id → {v, t}` |
+| `rz_ratings` | local | cached card ratings, 14 days |
+| `rz_follow`, `rz_follow_meta` | local | series to notify about; mirror address and the result of the last check |
+| `rz_watch` | local | episode progress: `page id → {t, e:{"season-episode": [second, length, time, finished]}, last}`; a film uses the key `m`, `last` is the latest released episode |
 | `rz_picture` | local | brightness and contrast `{b, c}`, % |
 | `rz_accounts` | local | IntroDB and SkipDB keys; **never add this to `SYNC_KEYS`** |
 | `rz_sent` | local | which marks were already sent, and where |

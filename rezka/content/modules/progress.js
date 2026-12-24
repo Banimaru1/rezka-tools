@@ -3,7 +3,7 @@
 // Откуда данные:
 //   • localStorage сайта: Playerjs сам хранит "pljsplayfrom_<хост><id>-<озвучка>-<сезон>-<серия>" = "<секунда>--<длина>--<время>";
 //   • chrome.storage.local "rz_watch" = { "<id сериала>": { t, e: { "<сезон>-<серия>": [секунда, длина, время, досмотрена] } } } —
-//     наша копия: общая для всех зеркал сайта, а «досмотрена» не пропадает, если серию открыли заново.
+//     (у фильма вместо серии ключ "m") наша копия: общая для всех зеркал сайта, а «досмотрена» не пропадает, если серию открыли заново.
 // Текста в кнопки не добавляем: сайт читает их содержимое.
 (function () {
   "use strict";
@@ -76,8 +76,10 @@
         const cur = all[id] || { t: 0, e: {} };
         const e = Object.assign({}, cur.e);
         for (const [k, v] of Object.entries(add)) e[k] = merge(e[k], v);
-        if (JSON.stringify(e) === JSON.stringify(cur.e)) return;
+        const last = S.lastEpisode([...document.querySelectorAll(".b-simple_episode__item")].map((x) => [+x.dataset.season_id, +x.dataset.episode_id]));
+        if (JSON.stringify(e) === JSON.stringify(cur.e) && (!last || last === cur.last)) return;
         all[id] = { t: Date.now(), e };
+        if (last || cur.last) all[id].last = last || cur.last;
         await chrome.storage.local.set({ [KEY]: all });
       }).catch(() => {}));
 
@@ -87,7 +89,7 @@
         const pl = fromPlayer(id);
         for (const [k, v] of Object.entries(pl)) eps[k] = merge(eps[k], v);
         render();
-        if (Object.keys(pl).length) save(pl);
+        if (Object.keys(pl).length || all[id]) save(pl);
       })();
       const onStore = (ch, area) => {
         if (area !== "local" || !ch[KEY]) return;
@@ -101,7 +103,8 @@
       // ---------- текущая серия ----------
       const activeKey = () => {
         const a = document.querySelector(".b-simple_episode__item.active");
-        return a ? a.dataset.season_id + "-" + a.dataset.episode_id : null;
+        if (a) return a.dataset.season_id + "-" + a.dataset.episode_id;
+        return document.querySelector(".b-simple_episode__item, [id^='simple-episodes'], #simple-seasons-tabs") ? null : "m"; // фильм
       };
       ctx.onVideo((v) => {
         // Серия привязывается к видео в момент его загрузки: сразу после клика по другой серии активна уже она,

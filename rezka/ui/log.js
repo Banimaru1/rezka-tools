@@ -753,7 +753,9 @@
         .map(([k, d]) =>
           d.type === "bool"
             ? `<label class="row sw"><span>${esc(T(d.label))}</span><input type="checkbox" data-k="${k}" ${v[k] ? "checked" : ""}><i></i></label>`
-            : `<label class="row"><span>${esc(T(d.label))}</span><input type="number" data-k="${k}" value="${esc(v[k])}" min="${d.min ?? ""}" max="${d.max ?? ""}"></label>`
+            : d.type === "text"
+            ? `<label class="row"><span>${esc(T(d.label))}</span><input type="text" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(T(d.hint || ""))}" spellcheck="false"></label>`
+            : `<label class="row"><span>${esc(T(d.label))}</span><input type="number" step="any" data-k="${k}" value="${esc(v[k])}" min="${d.min ?? ""}" max="${d.max ?? ""}"></label>`
         )
         .join("");
       let extra = "";
@@ -790,7 +792,7 @@
         const cur = (await chrome.storage.local.get([S.SETTINGS_KEY]))[S.SETTINGS_KEY] || {};
         cur.modules = cur.modules || {};
         cur.modules[m.id] = cur.modules[m.id] || {};
-        let val = e.target.type === "checkbox" ? e.target.checked : +e.target.value;
+        let val = e.target.type === "checkbox" ? e.target.checked : e.target.type === "text" ? e.target.value.trim() : +e.target.value;
         if (e.target.type === "number") {
           const d = m.settings[k];
           if (!isFinite(val)) val = d.default;

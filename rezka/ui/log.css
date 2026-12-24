@@ -67,7 +67,7 @@ p { margin: 0 0 10px; }
 section { padding: 22px 28px 48px; max-width: 1280px; margin: 0 auto; }
 
 /* ---------- controls ---------- */
-button, select, input[type=number] {
+button, select, input[type=number], input[type=text] {
   background: var(--card); color: var(--text); border: 0; border-radius: 9px;
   padding: 7px 12px; font: inherit; cursor: pointer; transition: background .15s, color .15s;
 }
@@ -135,6 +135,7 @@ tr.info td:nth-child(3) { color: var(--blue); }
 .mod .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; cursor: pointer; }
 .mod .row + .row { border-top: 1px solid var(--line); }
 .mod input[type=number] { width: 76px; text-align: center; background: var(--card-2); cursor: text; }
+.mod input[type=text] { flex: 0 1 260px; min-width: 0; background: var(--card-2); cursor: text; }
 .mod .sub { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .mod .sub-t { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .mod-body > .sub:first-child { margin-top: 0; border-top: 0; }

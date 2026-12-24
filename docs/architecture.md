@@ -16,6 +16,8 @@ rezka/
   content/playerdom.js   RZ_DOM: поиск рамки плеера, полосы перемотки, меню шестерёнки, подсказки (OSD), след. серии
   content/modules/*.js   модули страницы (skip — пропуск и отметки на полосе, player — меню/таймер сна/клавиши/звук,
                          netlog — журнал, hud — индикатор, prefetch — предзагрузка, rescue — защита от сбоев CDN, progress — прогресс на кнопках серий,
+                         view — настоящее качество, громкость сериала, пробел 2×, плеер на всю вкладку,
+                         catalog — рейтинги, страны и просмотренное на карточках, follow — кнопка «Сообщать о новых сериях»,
                          updates — карточка о новой версии)
   page/hook.js           код в мире страницы: перехват XHR/fetch плеера, память вкладки, API window.__rzPage
   page/prefetch.js       движок параллельной предзагрузки сегментов (мир страницы)
@@ -27,6 +29,7 @@ rezka/
   bg/core.js             ядро фона: сообщения {rz:"тип"}, запись в БД, внедрение hook.js
   bg/modules/*.js        модули фона (skip — IntroDB/SkipDB + свои отметки + догадка по соседней серии + значок,
                          share — отправка своих отметок в базы, ads — регистрация page/ads-*.js, updates — проверка релизов на GitHub,
+                         follow — проверка новых серий по chrome.alarms и уведомления,
                          sync — копия ключей SYNC_KEYS в chrome.storage.sync, netlog — пинг и chrome.webRequest)
   ui/log.html|js|css     страница «Журнал» / «Модули» / «Интернет на ПК»
   ui/popup.html|js|css   всплывающее окно: таймкоды серии, сдвиг озвучки, настройки пропуска
@@ -56,7 +59,8 @@ RZ.define({
     // ctx.bg(type, payload) — запрос в фон, обработчик: RZB.handle(type, (msg, sender) => ...)
     // ctx.pageInfo()        — {title, season, episode, translator}
     // ctx.playerApi(fn, arg) — CDNPlayer.api(fn, arg) в мире страницы → Promise (null, если плеер не ответил за 1,5 с)
-    // ctx.shared            — общий объект модулей страницы: shared.skip (отрезки, skipNow, next), shared.sleep, shared.audio
+    // ctx.shared            — общий объект модулей страницы: shared.skip (отрезки, skipNow, next), shared.sleep, shared.audio,
+    //                         shared.rows (Map: id модуля → свои строки меню шестерёнки, рисует их player), shared.quality()
     return () => {}; // необязательная уборка
   },
 });
@@ -77,8 +81,14 @@ RZ.define({
   просмотрено). Отметки отрезков — четвёртый слой с `data-rz-marks`.
 - Меню шестерёнки: `#cdnplayer_settings` → список строк. Подменю Playerjs рисует в том же списке (главные строки
   прячет `display:none`). Наши строки — клоны родной строки с `data-rz-row` / `data-rz-sub`. Playerjs ставит меню низом над полосой:
-  `top = низ − высота всех видимых в этот момент строк` (наших тоже). `player.js` запоминает этот низ сразу, как
+  `top = низ − высота всех видимых в этот момент строк` (наших тоже). Высоту меню Playerjs ограничивает двумя третями плеера (`max-height`); `player.js` на время открытия расширяет её до верха
+  плеера, чтобы все строки были видны без прокрутки. `player.js` запоминает низ сразу, как
   Playerjs поставил `top` (до своих изменений), и держит его, когда показывает/прячет свои строки и подменю.
+- Настоящее качество — `videoWidth × videoHeight`: подпись «1080p» на rezka часто означает 1280×N. Рекламный ролик идёт в
+  отдельном `<video>`, поэтому размер и громкость видео серии он не трогает.
+- Пробел Playerjs слушает, только если по плееру уже кликали; `view` соблюдает то же правило, иначе ломается прокрутка.
+- Рейтинги: `POST /engine/ajax/quick_content.php` (`id`, `is_touch=1`), список серий: `POST /ajax/get_cdn_series/`
+  (`action=get_episodes`, `id`, `translator_id`). Оба без входа на сайт отвечают 405.
 - API: `CDNPlayer.api("speed"|"quality"|"volume"|"time"|"duration"|"pause", значение)`. Громкость и качество
   Playerjs сам хранит в localStorage (`pljsvolume`, `pljsquality`), скорость — нет (её запоминает `player`).
   **Целое число Playerjs понимает как номер пункта**: `api("speed", 1)` даёт 0,5×, а `api("speed", "1.00")` — 1×.
@@ -109,7 +119,10 @@ RZ.define({
 | `rz_offsets`, `rz_dub_names` | local + sync | сдвиг озвучки (мс) и её название по id озвучки |
 | `rz_marks` | local + sync | свои отметки: `"imdb|сезон|озвучка" → {t, eps:{серия:{intro,recap,outro}}}` |
 | `rz_series` | local + sync | скорость сериала: `id страницы → {speed, t}` |
-| `rz_watch` | local | прогресс серий: `id страницы → {t, e:{"сезон-серия": [секунда, длина, время, досмотрена]}}` |
+| `rz_watch` | local | прогресс серий: `id страницы → {t, e:{"сезон-серия": [секунда, длина, время, досмотрена]}, last}`; у фильма ключ `m`, `last` — последняя вышедшая серия |
+| `rz_volume` | local | громкость сериала: `id страницы → {v, t}` |
+| `rz_ratings` | local | кэш рейтингов карточек, 14 дней |
+| `rz_follow`, `rz_follow_meta` | local | сериалы, о новых сериях которых сообщать; адрес зеркала и итог последней проверки |
 | `rz_picture` | local | яркость и контраст `{b, c}`, % |
 | `rz_accounts` | local | ключи IntroDB и SkipDB — **никогда не добавлять в `SYNC_KEYS`** |
 | `rz_sent` | local | какие отметки уже отправлены и куда |

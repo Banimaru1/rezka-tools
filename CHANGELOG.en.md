@@ -2,6 +2,18 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.6.0
+
+- **New episode notifications.** Series pages now have a "Notify me about new episodes" button. When an episode comes out in
+  the dub you chose, the browser shows a notification. It works while the browser is open and you are signed in to rezka.
+- **Actual video quality.** If you picked 1080p but the video is really 720p, the gear menu says so.
+- **Catalog.** Cards show Kinopoisk and IMDb ratings. Titles you've watched are dimmed, and the ones you've started show where
+  you stopped. You can hide films and series from chosen countries: Modules → Catalog.
+- **Easier viewing.** Hold Space to speed the video up to 2×. <kbd>T</kbd> expands the player to the whole tab and
+  <kbd>Esc</kbd> brings it back. Volume is remembered for each series.
+- The whole gear menu now fits in the regular-size player: the bottom rows used to need scrolling.
+- The new `alarms` and `notifications` permissions are used only for episode notifications.
+
 ## 1.5.2
 
 - **Volume leveling works with single-file mp4 video.** If an episode played as a single mp4 file instead of segments, you used

@@ -42,6 +42,21 @@
       },
     },
     {
+      id: "view",
+      name: "Просмотр: качество, громкость, ускорение",
+      description:
+        "Показывает в меню шестерёнки настоящее качество видео: бывает, что выбрано 1080p, а идёт 1280×640. Запоминает громкость " +
+        "для каждого сериала. Удерживайте пробел — видео ускорится, пока не отпустите. T — плеер на всю вкладку, Esc — обратно.",
+      defaultEnabled: true,
+      settings: {
+        quality: { label: "Показывать настоящее качество", type: "bool", default: true },
+        volume: { label: "Запоминать громкость для каждого сериала", type: "bool", default: true },
+        hold: { label: "Ускорять, пока нажат пробел", type: "bool", default: true },
+        holdSpeed: { label: "Скорость при удержании пробела", type: "number", default: 2, min: 1.25, max: 4 },
+        fulltab: { label: "Плеер на всю вкладку (клавиша T)", type: "bool", default: true },
+      },
+    },
+    {
       id: "ads",
       name: "Без рекламы",
       description:
@@ -62,6 +77,31 @@
       defaultEnabled: true,
       settings: {
         seasons: { label: "Показывать и на кнопках сезонов", type: "bool", default: true },
+      },
+    },
+    {
+      id: "catalog",
+      name: "Каталог: рейтинги, страны, просмотренное",
+      description:
+        "На карточках фильмов и сериалов показывает рейтинги Кинопоиска и IMDb — их отдаёт сама rezka. Просмотренное приглушает, " +
+        "у начатого пишет, где вы остановились. Может скрывать фильмы выбранных стран.",
+      defaultEnabled: true,
+      settings: {
+        ratings: { label: "Рейтинги на карточках", type: "bool", default: true },
+        seen: { label: "Приглушать просмотренное и показывать, где остановились", type: "bool", default: true },
+        hide: { label: "Скрывать фильмы и сериалы по стране", type: "bool", default: true },
+        hideCountries: { label: "Какие страны скрывать, через запятую", type: "text", default: "", hint: "Например: Турция, Индия" },
+      },
+    },
+    {
+      id: "follow",
+      name: "Новые серии",
+      description:
+        "Кнопка «Сообщать о новых сериях» на странице сериала. Когда серия выйдет в выбранной озвучке, появится уведомление. " +
+        "Работает, пока открыт браузер и вы вошли на rezka. Список сериалов — в окне расширения.",
+      defaultEnabled: true,
+      settings: {
+        hours: { label: "Проверять раз в N часов", type: "number", default: 3, min: 1, max: 48 },
       },
     },
     {
@@ -176,7 +216,12 @@
     dubNames: "rz_dub_names", // { "<translator_id>": "Дубляж" }
     marks: "rz_marks", // свои отметки: { "<imdb>|<season>|<dub>": { t, eps: { "<ep>": { intro:{start,end}, recap, outro } } } }
     series: "rz_series", // { "<id сериала rezka>": { speed, t } }
-    watch: "rz_watch", // прогресс серий: { "<id сериала rezka>": { t, e: { "<сезон>-<серия>": [секунда, длина, время, досмотрена] } } }
+    // прогресс: { "<id rezka>": { t, last: "2-8" (последняя вышедшая серия), e: { "<сезон>-<серия>" или "m" (фильм): [секунда, длина, время, досмотрено] } } }
+    watch: "rz_watch",
+    ratings: "rz_ratings", // рейтинги карточек: { "<id rezka>": { i: IMDb, k: Кинопоиск, t } }
+    follow: "rz_follow", // за чем следим (bg/modules/follow.js)
+    followMeta: "rz_follow_meta", // { origin: текущее зеркало, err, t }
+    volume: "rz_volume", // громкость сериалов: { "<id сериала rezka>": { v: 0–1, t } }; не синхронизируется: у каждого компьютера свои колонки
     picture: "rz_picture", // { b, c } — яркость и контраст, %; не синхронизируется: у каждого монитора своё
     accounts: "rz_accounts", // { introdb: {key, t}, skipdb: {key, anon, t} } — ключи баз; не синхронизируются
     sent: "rz_sent", // что уже отправлено в базы: { "<ключ отметок>|<серия>": { "<отрезок>": { "<база>": {ok, s, e, state, t} } } }
@@ -190,6 +235,12 @@
   // Ключ своих отметок: сериал + сезон + озвучка (у разных озвучек разная длина вступлений).
   const marksKey = (imdb, season, dub) => [imdb, season == null ? "m" : season, dub || "single"].join("|");
 
+  // Последняя серия из списка [[сезон, серия], …] → "2-5" или null
+  function lastEpisode(eps) {
+    const ok = eps.filter((x) => x[0] >= 0 && x[1] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return ok.length ? ok[ok.length - 1].join("-") : null;
+  }
+
   // Итог отправки отметок одной строкой (подсказка в плеере и всплывающее окно). r — ответ фона "share-send".
   function shareSummary(r, T) {
     const items = (r && r.items) || [];
@@ -201,5 +252,5 @@
     return T("Отправлено в {bases} — спасибо!", { bases: ok.join(T(" и ")) }) + (why ? " " + why : "");
   }
 
-  g.RZ_SHARED = { shareSummary, MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.4" };
+  g.RZ_SHARED = { shareSummary, lastEpisode, MODULES, SETTINGS_KEY, KEYS, SYNC_KEYS, marksKey, resolveSettings, isRezkaHost, MEDIA_RE, VERSION: "1.4" };
 })(globalThis);
