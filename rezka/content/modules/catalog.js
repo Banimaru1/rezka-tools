@@ -29,6 +29,21 @@
     .rz-hidden-note button:focus-visible { outline: 2px solid #0079a8; outline-offset: 2px; }
   `;
 
+  // Рядом со скриптом HDrezka Improvement (его классы на body начинаются с r4-).
+  //   1. Он снимает float со списка карточек, и на главной колонка «Горячие обновления» падает под весь список, а при
+  //      обычной ширине сайта вместо трёх карточек в ряд помещаются две. Возвращаем float и подгоняем ширину колонок.
+  //   2. Тип и серия у него — полосы внизу обложки: наши подписи поднимаем над ними. Свой IMDb он пишет под карточкой.
+  const MAIN = ":not(.r4-content-size-mobile) .b-content__inline_inner_main";
+  const BESIDE_R4 = `
+    body[class*="r4-content-size-"]${MAIN} > .b-content__inline_items { float: left; width: 100%; }
+    body.r4-content-size-default .b-content__inline_inner_main { padding-right: 326px; }
+    body.r4-content-size-default .b-content__inline_inner_main > .b-content__inline_sidebar { width: 326px; margin-right: -326px; }
+    body.r4-content-size-default .b-content__inline_inner_main > .b-content__inline_sidebar .b-content__htitle { font-size: 20px; white-space: nowrap; }
+    body.r4-style [data-rz-card] { bottom: 28px; }
+    body.r4-style .b-content__inline_item-cover:has(.info) [data-rz-card] { bottom: 52px; }
+    body.r4-imdb .b-content__inline_item:has(.b-content__inline_item-link > .rating) [data-rz-card] .imdb { display: none; }
+  `;
+
   const words = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
   const num = (s) => { const n = parseFloat(String(s || "").replace(",", ".")); return n > 0 && n <= 10 ? n : 0; };
 
@@ -74,7 +89,7 @@
       const st = ctx.settings;
       let stopped = false;
       const css = document.createElement("style");
-      css.textContent = STYLE;
+      css.textContent = STYLE + BESIDE_R4;
       (document.head || document.documentElement).appendChild(css);
 
       const label = (card) => {

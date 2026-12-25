@@ -2,6 +2,12 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.6.1
+
+- **The home page no longer falls apart next to HDrezka Improvement.** That script's new grid put two cards in a row and pushed
+  the hot series updates below the whole list. You get three cards per row again, with the updates on the right.
+- The IMDb rating isn't repeated when that script already shows it under the card, and it no longer covers the type label.
+
 ## 1.6.0
 
 - **New episode notifications.** Series pages now have a "Notify me about new episodes" button. When an episode comes out in
