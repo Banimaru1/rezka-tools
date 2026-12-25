@@ -148,6 +148,8 @@
     "Ролики в плеере": "Video ads in the player",
     "Баннеры и рекламный фон": "Banners and ad background",
     "Защита от сбоев CDN": "CDN failure protection",
+    "Кнопка пропуска при смене серии": "Skip button on episode change",
+    "Больше не мелькает по отметкам прошлой серии, пока новая загружается.": "It no longer flashes from the previous episode's marks while the new one loads.",
     "Плеер на всю вкладку": "Player on the whole tab",
     "После T или Esc страница остаётся на плеере, а не прыгает наверх.": "After T or Esc the page stays at the player instead of jumping to the top.",
     "Каталог и HDrezka Improvement": "The catalog and HDrezka Improvement",

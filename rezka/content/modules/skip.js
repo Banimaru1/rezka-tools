@@ -217,10 +217,23 @@
       ctx.cleanup(() => layer && layer.remove());
 
       // ---- запрос таймкодов при смене серии / озвучки ----
+      // Отметки относятся к одному видео. При смене серии у нового видео сначала нет длительности, а rezka может отметить
+      // серию в списке раньше, чем уберёт старое видео, — в это время отметки «чужие», и кнопку показывать нельзя.
+      const OLD_VIDEO = 10000; // столько ждём новое видео; если не пришло — серия, видимо, идёт в этом же
+      let own = { v: null, src: "", ep: "" }, late = 0;
+      const known = (v) => !!v && v.isConnected && isFinite(v.duration) && v.duration >= 60;
+      const fits = (v) => known(v) && !late && v === own.v && v.currentSrc === own.src;
       function refresh() {
         const v = ctx.video();
-        if (!v || !isFinite(v.duration) || v.duration < 60) return;
+        if (!known(v)) return;
         const p = readPage();
+        const ep = [p.imdb, p.season, p.episode, p.dub].join("|");
+        if (ep !== own.ep && v === own.v && v.currentSrc === own.src) {
+          if (!late) late = performance.now();
+          if (performance.now() - late < OLD_VIDEO) return;
+        }
+        late = 0;
+        own = { v, src: v.currentSrc, ep };
         const key = [p.imdb, p.season, p.episode, p.dub, Math.round(v.duration / 5)].join("|");
         if (key === reqKey) { page = p; return; }
         reqKey = key;
@@ -313,7 +326,7 @@
       // Отрезок, который идёт сейчас (с учётом сдвига озвучки). Если отрезки перекрываются (например, своя
       // заставка залезает в пересказ из базы), берётся начавшийся позже — он точнее описывает «что идёт сейчас».
       function active(v) {
-        if (!v || !data || !data.segs) return null;
+        if (!fits(v) || !data || !data.segs) return null;
         const t = v.currentTime * 1000;
         let best = null;
         for (const [type, s] of Object.entries(data.segs)) {
@@ -331,7 +344,9 @@
         const now = performance.now(), dt = now - lastTick;
         lastTick = now;
         const v = ctx.video();
+        if (!fits(v)) refresh();
         drawMarks(v);
+        if (!fits(v)) return hide(); // серия переключается или видео открывается заново
         if (startOld(v)) return hide(); // переключаемся: второе нажатие перескочило бы через серию
         const a = active(v);
         if (!a) { cd = null; cancelled.clear(); return hide(); } // ушли с титров — «Отмена» больше не действует
@@ -380,7 +395,7 @@
         next: () => !startOld(ctx.video()) && goNext("key"),
         stopStart: () => stopStart("sleep"),
         hasNext: () => !!D.nextEpisodeEl(),
-        refresh: () => { reqKey = ""; refresh(); },
+        refresh: () => { reqKey = ""; own.v = null; refresh(); },
       });
       ctx.cleanup(() => { if (ctx.shared.skip === api) delete ctx.shared.skip; });
 

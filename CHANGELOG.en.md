@@ -2,6 +2,11 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.6.3
+
+- **The skip button no longer flashes when the episode changes.** While the new episode was loading, the button could appear
+  for a second from the previous episode's marks.
+
 ## 1.6.2
 
 - **Leaving the whole-tab player no longer scrolls the page to the top.** After <kbd>T</kbd> or <kbd>Esc</kbd> you stay at the
