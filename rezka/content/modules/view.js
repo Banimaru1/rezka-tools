@@ -13,7 +13,7 @@
   const HOLD_MS = 300; // дольше — это удержание, а не нажатие
   const MAX_VOLUMES = 300; // сериалов в rz_volume, дальше забываем самые старые
   const TAB_CSS = `
-    html[data-rz-tab], html[data-rz-tab] body { overflow: hidden !important; }
+    html[data-rz-tab] { overflow: hidden !important; } /* не трогать body: у rezka он высотой в окно, и страница прыгнула бы наверх */
     html[data-rz-tab] #wrapper { z-index: 2147483000 !important; } /* свой слой: без этого шапка сайта окажется над плеером */
     html[data-rz-tab] #cdnplayer { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
       max-width: none !important; max-height: none !important; margin: 0 !important; z-index: 2147483000 !important; background: #000; }
@@ -204,10 +204,16 @@
         const css = document.createElement("style");
         css.textContent = TAB_CSS;
         (document.head || root).appendChild(css);
+        let place = null; // где была страница: без плеера она короче, и внизу позиция сбилась бы
         function set(on) {
           if (on === isOn() || (on && !document.querySelector("#cdnplayer video"))) return;
-          if (on) root.dataset.rzTab = "";
-          else delete root.dataset.rzTab;
+          if (on) {
+            place = [window.scrollX, window.scrollY];
+            root.dataset.rzTab = "";
+          } else {
+            delete root.dataset.rzTab;
+            if (place) window.scrollTo({ left: place[0], top: place[1], behavior: "instant" });
+          }
           window.dispatchEvent(new Event("resize")); // Playerjs пересчитывает размеры по нему
           if (on) osd(T("Плеер на всю вкладку. Esc — выйти"), 2500);
           ctx.log("fulltab", { on });

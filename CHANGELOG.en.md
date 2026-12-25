@@ -2,6 +2,11 @@
 
 [Русский](CHANGELOG.md) · **English**
 
+## 1.6.2
+
+- **Leaving the whole-tab player no longer scrolls the page to the top.** After <kbd>T</kbd> or <kbd>Esc</kbd> you stay at the
+  same place, by the player.
+
 ## 1.6.1
 
 - **The home page no longer falls apart next to HDrezka Improvement.** That script's new grid put two cards in a row and pushed
